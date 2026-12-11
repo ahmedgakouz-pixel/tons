@@ -103,6 +103,12 @@ label.recording{background:var(--red)!important;color:#fff!important;border-colo
 .snd .chip.ok{border-color:var(--ok)}.snd .chip.ko{border-color:var(--bad)}.snd .chip.dt{border-color:var(--t2)}
 </style>
 <script>if(window.top!==window||/[?&]embed/.test(location.search))document.documentElement.classList.add('embed')</script>
+<script>
+/* native voices: the 6 Tone Perfect voices live only in this phone (imported in Mes données), the 2 data.gov.tw voices come with the app */
+function ptIdbGet(k){return new Promise(res=>{try{const r=indexedDB.open('mestons',1);r.onupgradeneeded=()=>r.result.createObjectStore('rec');r.onsuccess=()=>{try{const q=r.result.transaction('rec').objectStore('rec').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}};r.onerror=()=>res(null)}catch(e){res(null)}})}
+async function ptIdx(){const L=await ptIdbGet('voice:idx');if(L)return{ok:true,json:async()=>L};return fetch('audio/tp_index.json')}
+async function ptVoice(idx,sp){const f=(idx.file||{})[sp]||sp+'.mp3';if(f.startsWith('idb:')){const b=await ptIdbGet('voice:'+f.slice(4));return b?{ok:true,arrayBuffer:async()=>b}:{ok:false}}return fetch('audio/'+f)}
+</script>
 </head>
 <body>
 <header id="pthead">
@@ -321,11 +327,11 @@ let CS=CHARS;/* syllables used by levels 0 and 0+: the trap syllables above, or 
 const tpOn=()=>$('src').value==='tp';
 function tpCtx(){try{if(!TP.ctx)TP.ctx=new(window.AudioContext||window.webkitAudioContext)();if(TP.ctx.state==='suspended')TP.ctx.resume().catch(()=>{})}catch(e){}return TP.ctx}
 function tpSync(){CS=tpOn()&&TP.ch?TP.ch:CHARS}
-function tpInfo(){if(!tpOn())return;const n=TP.idx?TP.idx.spk.length:6;$('vinfo').textContent=!TP.idx&&!TP.loading?'Enregistrements natifs indisponibles : voix de synthèse utilisées.':TP.nload<n?`Enregistrements natifs : ${TP.nload} / ${n} voix chargées…`:`Syllabes natives du ministère de l'Éducation de Taïwan (data.gov.tw) : ${TP.idx.syl.length} syllabes × 4 tons × ${n} voix. ${TP.widx?`Mots réels : ${Object.keys(TP.widx.off).length} enregistrés par une locutrice native (audio-cmn, Yue Tan, CC BY-SA), pour le modèle en Production et la comparaison après ta réponse. La question des niveaux 2 et 3 reste en voix de synthèse, pour que la voix ne trahisse pas les vrais mots. Niveau 1 : la moitié des questions sont des mots de 2 syllabes que tu ne connais pas (HSK 4 à 6), lus par la même locutrice${TP.nw?` (${TP.nw.length} mots)`:''}, tons d'après CC-CEDICT ; l'autre moitié, des syllabes piégées en voix de synthèse.`:'Les mots de 2 syllabes restent en voix de synthèse.'}`}
+function tpInfo(){if(!tpOn())return;const n=TP.idx?TP.idx.spk.length:6;$('vinfo').textContent=!TP.idx&&!TP.loading?'Enregistrements natifs indisponibles : voix de synthèse utilisées.':TP.nload<n?`Enregistrements natifs : ${TP.nload} / ${n} voix chargées…`:`${TP.idx.label||'Syllabes natives du ministère de l\'Éducation de Taïwan (data.gov.tw)'} : ${TP.idx.syl.length} syllabes × 4 tons × ${n} voix. ${TP.widx?`Mots réels : ${Object.keys(TP.widx.off).length} enregistrés par une locutrice native (audio-cmn, Yue Tan, CC BY-SA), pour le modèle en Production et la comparaison après ta réponse. La question des niveaux 2 et 3 reste en voix de synthèse, pour que la voix ne trahisse pas les vrais mots. Niveau 1 : la moitié des questions sont des mots de 2 syllabes que tu ne connais pas (HSK 4 à 6), lus par la même locutrice${TP.nw?` (${TP.nw.length} mots)`:''}, tons d'après CC-CEDICT ; l'autre moitié, des syllabes piégées en voix de synthèse.`:'Les mots de 2 syllabes restent en voix de synthèse.'}`}
 async function tpLoad(){if(TP.loading||TP.idx)return;TP.loading=true;tpInfo();
-  try{const r=await fetch('audio/tp_index.json');if(!r.ok)throw 0;TP.idx=await r.json();
+  try{const r=await ptIdx();if(!r.ok)throw 0;TP.idx=await r.json();
     TP.ch={1:[],2:[],3:[],4:[]};for(const x of TP.idx.syl)for(let t=1;t<=4;t++)TP.ch[t].push({h:x.h[t-1],p:x.p[t-1],s:'tp:'+x.s+t+':'+x.h[t-1]});tpSync();
-    for(const sp of TP.idx.spk){try{const b=await fetch('audio/'+((TP.idx.file||{})[sp]||sp+'.mp3'));if(b.ok){TP.buf[sp]=await b.arrayBuffer();TP.nload++;tpInfo()}}catch(e){}}}catch(e){TP.idx=null}
+    for(const sp of TP.idx.spk){try{const b=await ptVoice(TP.idx,sp);if(b.ok){TP.buf[sp]=await b.arrayBuffer();TP.nload++;tpInfo()}}catch(e){}}}catch(e){TP.idx=null}
   /* Real two-syllable words read by a native speaker (audio-cmn): one pack, offsets in mots.json. */
   await tpWordsLoad();
   TP.loading=false;tpInfo()}
@@ -531,7 +537,7 @@ function loadV(){if(!('speechSynthesis'in window))return;const all=speechSynthes
 /* The voice menu is filled after the voices load, so its saved choice is read here rather than with the other settings. */
 function savedSrc(){try{if(!localStorage.getItem('tons-tp-on')){localStorage.setItem('tons-tp-on','1');const o=JSON.parse(localStorage.getItem(PREF)||'{}');o.src='tp';localStorage.setItem(PREF,JSON.stringify(o));return 'tp'}return JSON.parse(localStorage.getItem(PREF)||'{}').src||''}catch(e){return ''}}
 function fillSrc(){const s=$('src'),cur=s.value,has='speechSynthesis'in window;
-  s.innerHTML=(sysV.length&&tts?`<option value="mix">Mélange · ${sysV.length+4} voix</option>`:'')+(sysV.length?`<option value="sys">Système · ${sysV.length} voix${tw?' (Taïwan)':''}</option>`:has?'<option value="sys">Système · voix par défaut (zh-CN)</option>':'')+(tts?'<option value="claude">Claude · 4 voix</option>':'')+'<option value="tp">Natives · 2 voix enregistrées</option>';
+  s.innerHTML=(sysV.length&&tts?`<option value="mix">Mélange · ${sysV.length+4} voix</option>`:'')+(sysV.length?`<option value="sys">Système · ${sysV.length} voix${tw?' (Taïwan)':''}</option>`:has?'<option value="sys">Système · voix par défaut (zh-CN)</option>':'')+(tts?'<option value="claude">Claude · 4 voix</option>':'')+'<option value="tp">Natives (voix enregistrées)</option>';
   const sv=savedSrc();if(!userSet&&sv&&[...s.options].some(o=>o.value===sv))s.value=sv;else if(!userSet&&s.querySelector('option[value=mix]'))s.value='mix';else if([...s.options].some(o=>o.value===cur))s.value=cur;
   $('vinfo').textContent=!has?'Synthèse vocale indisponible dans ce navigateur.':sysV.length?'':`Appareil : ${allN} voix · chinoises : ${zhL||'aucune listée'}`;tpSync();if(tpOn()){tpLoad();tpInfo()}}
 if('speechSynthesis'in window){loadV();speechSynthesis.onvoiceschanged=loadV;setTimeout(loadV,1000);setTimeout(loadV,3000)}

@@ -143,7 +143,7 @@ function go(id){if(id===CUR)return;history.pushState({id},'');show(id)}
 window.addEventListener('popstate',e=>show((e.state&&e.state.id)||'home'));
 $('back').onclick=()=>history.length>1&&history.state?history.back():show('home');
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
-ON.suivi=()=>{renderStats();sigCount()};ON.cal=()=>renderCal();ON.home=()=>renderHome();
+ON.suivi=()=>{renderStats();sigCount();vxStatus()};ON.cal=()=>renderCal();ON.home=()=>renderHome();
 const calWarn=()=>{$('calwarn').hidden=!!curCal()};
 
 /* ---------- Tons seuls ---------- */
@@ -490,6 +490,18 @@ async function importText(txt){let o;try{o=JSON.parse(txt)}catch(err){$('dmsg').
   const V=ptGet(PVK);if(V&&V.cur&&!ST.cal){ST.cal=V.cur;save()}
   if(V&&V.best)for(const t in V.best)if(!ST.best[t]){ST.best[t]=V.best[t];save()}
   const S=ptGet(PTK);$('dmsg').textContent=`Importé : ${S&&S.days?Object.keys(S.days).length:0} jours de résultats${S&&S.checkins?', '+Object.keys(S.checkins).length+' revues':''}.`;calWarn();renderStats()}
+
+/* ---------- the 6 Tone Perfect voices, kept in the phone only (IndexedDB), merged with the 2 data.gov.tw voices ---------- */
+async function vxStatus(){const L=await idbGet('voice:idx').catch(()=>null);$('vxst').textContent=L?`Installées : ${L.spk.length} voix (${L.label}).`:'Pas encore installées : l\'Oreille utilise les 2 voix de Taïwan.';$('vxdel').hidden=!L}
+$('vximp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('vxst').textContent='Import…';
+  try{const ab=await f.arrayBuffer(),u=new Uint8Array(ab);if(String.fromCharCode(...u.subarray(0,4))!=='MTV1')throw new Error('format');
+    const hl=new DataView(ab).getUint32(4,true),H=JSON.parse(new TextDecoder().decode(u.subarray(8,8+hl))),base=8+hl,T=H.idx,G=await pack('tp_index.json');
+    const keep=new Set(G.syl.map(x=>x.s)),syl=T.syl.filter(x=>keep.has(x.s)),off={},file={};
+    for(const sp of T.spk){await idbPut('voice:'+sp,ab.slice(base+H.files[sp][0],base+H.files[sp][0]+H.files[sp][1]));off[sp]=T.off[sp];file[sp]='idb:'+sp}
+    for(const sp of G.spk){off[sp]=G.off[sp];file[sp]=G.file[sp]}
+    await idbPut('voice:idx',{spk:[...T.spk,...G.spk],syl,off,file,label:'6 voix Tone Perfect (Michigan State University, dans ton téléphone) + 2 voix data.gov.tw'});vxStatus()}
+  catch(err){$('vxst').textContent='Ce fichier n\'est pas le paquet de voix de Mes tons.'}};
+$('vxdel').onclick=async()=>{if(!confirm('Retirer les 6 voix de ce téléphone ?'))return;const db=await idb();await new Promise(r=>{const t=db.transaction('rec','readwrite'),o=t.objectStore('rec');for(const k of['voice:idx','voice:FV1','voice:FV2','voice:FV3','voice:MV1','voice:MV2','voice:MV3'])o.delete(k);t.oncomplete=r;t.onerror=r});vxStatus()};
 
 /* ---------- reports of verdicts that look wrong ---------- */
 const SIGS=new Map();let sigN=0;
