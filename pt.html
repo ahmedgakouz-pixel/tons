@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mes tons · séries</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, quick drill tool for a busy learner — few words, big targets.
+   IDEA: the Chao five-level pitch stave a phonetics teacher draws on the board.
+   PICTURE: the live contour of the current pair, drawn in tone colours, beside the word.
+   COLOUR and TYPE: vermilion seal band, white/ink ground, the 4 classic tone colours; Noto Serif SC for hanzi, Figtree for UI.
+   LAYOUT: band with tabs, then the drill itself at the top; grids of 44px+ answer buttons; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#16181d,#eceae6);--mut:light-dark(#5d626c,#a4a8b0);--line:light-dark(#e3e1dc,#2c2f36);--soft:light-dark(#f5f4f1,#1b1d22);--red:#d23a2a;--t1:#d23a2a;--t2:#e08f00;--t3:#17917f;--t4:#3352cf;--t0:#8b9099;--ok:#17917f;--bad:#d23a2a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+header{background:var(--red);color:#fff;padding:18px max(5vw,16px) 0}
+header h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.05;font-weight:800}
+header p{margin:4px 0 14px;opacity:.9;font-size:15px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;color:#fff;border:0;border-radius:10px 10px 0 0;padding:10px 16px;font:600 15px Figtree,sans-serif;cursor:pointer;min-height:44px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1100px;margin:0 auto}
+section[hidden]{display:none}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
+.word{font:700 clamp(54px,9vw,92px)/1.05 "Noto Serif SC",serif;letter-spacing:.04em}
+.py{font-size:22px;font-weight:600}.gl{color:var(--mut)}
+.fig{position:relative;min-height:200px;background:var(--soft);border-radius:16px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.tip{font-size:15px;color:var(--mut);margin:8px 0 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}
+.btn{font:600 16px Figtree,sans-serif;min-height:48px;padding:10px 20px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn:focus-visible,.cell:focus-visible,nav button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--t4);outline-offset:2px}
+.btn:disabled{opacity:.35;cursor:default}
+.grid{display:grid;grid-template-columns:2.2em repeat(5,minmax(0,1fr));gap:6px;margin-top:12px}
+.grid .h{font-weight:800;text-align:center;align-self:center;font-size:14px}
+.cell{min-height:50px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:700 17px Figtree,sans-serif;cursor:pointer}
+.cell:disabled{cursor:default;font-size:12px;font-weight:600;color:var(--mut);background:var(--soft)}
+.cell.ok{background:var(--ok);border-color:var(--ok);color:#fff}.cell.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);transition:width .25s}
+.small{font-size:14px;color:var(--mut)}
+.fb{font-weight:800;font-size:20px;min-height:30px}
+.heat{display:grid;grid-template-columns:2.2em repeat(5,minmax(0,1fr));gap:4px}
+.heat div{border-radius:8px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:16px}
+.heat small{font-weight:400;font-size:12px;opacity:.85}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+h2{font-size:24px;line-height:1.1;margin:0 0 10px}h3{font-size:18px;margin:18px 0 8px}
+.days{display:grid;gap:4px}.days div{display:grid;grid-template-columns:6em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
+.days .bar i{background:var(--t4)}
+.wchart{margin-top:10px}.wchart svg{display:block;width:100%;height:auto}
+.wt{width:100%;border-collapse:collapse;font-size:14px}.wt th,.wt td{padding:6px 8px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.wt th:first-child,.wt td:first-child{text-align:left}.wt th{font-weight:800}.wt .lo{color:var(--mut)}
+select,textarea,input{font:16px Figtree,sans-serif;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{width:100%;min-height:80px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{min-width:48px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sched{list-style:none;padding:0;margin:0}.sched li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:14px;padding:10px 0;border-top:1px solid var(--line)}
+.sched b{font-size:17px;white-space:nowrap}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}
+.gram{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:14px 16px}.gram h3{margin:0 0 6px;font-size:17px}
+.gcard .fr{font-size:18px;margin:6px 0 10px}.gcard .zh{font-size:26px;font-weight:600;letter-spacing:.02em}.gcard .why{background:var(--soft);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:15px}
+.glist li{padding:8px 0;border-top:1px solid var(--line);list-style:none}.glist{padding:0;margin:8px 0 0}
+.jl{border-top:1px solid var(--line);padding:14px 0}.jl h3{margin:0 0 2px;font-size:18px}.jl .when{font-size:14px;color:var(--mut)}
+.jl .st{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;margin-left:6px;background:var(--soft);color:var(--mut)}.jl .st.ok{background:var(--ok);color:#fff}.jl .st.late{background:var(--t2);color:#fff}
+.jl ul{list-style:none;padding:0;margin:8px 0 0}.jl li{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:16px}
+.jl li input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--ok)}.jl .auto{flex:none;width:22px;text-align:center;font-weight:700}
+.jfig{position:relative;height:170px;margin:8px 0 2px}.jfig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.jfig text{font-size:11px;fill:var(--mut)}
+.jbar{height:8px;border-radius:99px;background:var(--line);margin:5px 0 2px;position:relative;overflow:hidden}.jbar i{position:absolute;left:0;top:0;bottom:0;background:var(--t4);border-radius:99px}.jbar b{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+[hidden]{display:none!important}
+.mir{margin-top:14px;padding-top:12px;border-top:1.5px solid var(--line)}
+#vbox{margin-top:16px}#vbox summary{cursor:pointer}#vbox ol.steps{margin:6px 0 10px;padding-left:20px}#vbox ol.steps li{margin:3px 0}#vbox input[type=file]{display:none}
+.vlst{columns:2;margin:6px 0 10px;padding-left:22px}.vlst li{margin:2px 0;break-inside:avoid}
+.vrow{border-top:1px solid var(--line);padding:8px 0}.vrow.ok b{color:var(--ok)}.vrow.ko b{color:var(--bad)}.vrow.unk b{color:var(--mut)}.vsvg{width:100%;max-width:340px;height:auto;display:block;margin-top:4px}
+.mir ul{list-style:none;padding:0;margin:8px 0}
+.mir li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 0}
+.mir .mz{font:700 26px "Noto Serif SC",serif;user-select:all;-webkit-user-select:all}
+.mir a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.mir .btn.sm,.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.tn{margin-top:4px}.tn .it{padding:10px 0;border-top:1px solid var(--line)}.tn .it:first-child{border-top:0}
+.tn .t{font-weight:700}.tn .tag{font-weight:400;color:var(--mut);font-size:14px}.tn .how{font-size:14px;color:var(--mut);margin-top:2px}
+.tn .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.tn .it.done .t,.tn .it.done .how{opacity:.55}.tn .it.done .t{text-decoration:line-through}
+.tn .ok{color:var(--ok);font-weight:700;font-size:14px}.tn .tip{font-size:14px;margin-top:4px}
+.vl .v{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.vl .v .t{font-weight:700;overflow-wrap:anywhere}.vl .v .st{font-size:14px;color:var(--mut)}.vl h3{margin:14px 0 4px}
+#vadd input{min-width:0}
+.count{font:800 64px/1 Figtree,sans-serif;text-align:center}
+#rem summary{cursor:pointer;min-height:32px}
+@media(max-width:700px){.stage,.two{grid-template-columns:minmax(0,1fr)}.fig{min-height:170px}.fig:empty{display:none}.sched li{grid-template-columns:minmax(0,1fr);gap:2px}}
+@media(hover:none) and (pointer:coarse){.kbd{display:none}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+
+<style>
+html.embed #pthead>h1,html.embed #pthead>p:not(#tstat),html.embed #pthead nav{display:none}
+html.embed #pthead{padding:6px max(5vw,16px) 2px}
+html.embed #t1box,html.embed #vbox,html.embed #mtexpbox{display:none}
+label.recording{background:var(--red)!important;color:#fff!important;border-color:var(--red)!important}
+.snd .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin:2px;font-size:15px}
+.snd .chip.ok{border-color:var(--ok)}.snd .chip.ko{border-color:var(--bad)}.snd .chip.dt{border-color:var(--t2)}
+</style>
+<script>if(window.top!==window||/[?&]embed/.test(location.search))document.documentElement.classList.add('embed')</script>
+</head>
+<body>
+<header id="pthead">
+  <h1>Paires de tons 声调</h1>
+  <p>10 minutes par jour : entraîner l'oreille, puis produire de mémoire.</p>
+  <p id="tstat" style="margin:-8px 0 12px;font-weight:600"></p>
+  <nav role="tablist">
+    <button role="tab" data-t="ecoute" aria-selected="true">Oreille</button>
+    <button role="tab" data-t="prod" aria-selected="false">Production</button>
+    <button role="tab" data-t="suivi" aria-selected="false">Suivi</button>
+    <button role="tab" data-t="plan" aria-selected="false">Plan</button>
+  </nav>
+</header>
+<main>
+<section id="ecoute" class="band">
+  <div class="row small" style="margin-top:0">
+    <label>Voix <select id="src"></select></label>
+    <label>Items à réviser <select id="len"><option>10</option><option>20</option><option>30</option><option selected>40</option><option>60</option></select></label>
+    <label>Items <select id="wmode"><option value="mix" selected>Mélange (recommandé)</option><option value="rand">Syllabes piégées seulement</option><option value="real">Mots réels</option></select></label>
+    <label>Niveau <select id="lvl"><option value="auto" selected>Auto (suit tes jalons)</option><option value="0">0 · Duels (2 choix)</option><option value="4">0+ · Syllabe seule (4 choix)</option><option value="1">1 · 1re syllabe</option><option value="2">2 · 2e syllabe</option><option value="3">3 · paire complète</option></select></label>
+    <label>Vitesse <select id="speed"><option value="1" selected>Normale</option><option value="0.75">Lente</option></select></label>
+    <label>Suite <select id="auto"><option value="1" selected>Automatique</option><option value="0">Manuelle</option></select></label>
+    <label>Écoute <select id="once"><option value="1" selected>1 seule fois</option><option value="0">Libre</option></select></label>
+    <span id="vinfo"></span>
+  </div>
+  <div class="note" id="lvinfo" style="margin-bottom:12px"></div>
+  <div class="small" id="rvnow" hidden style="margin:-4px 0 12px"></div>
+  <div class="bar"><i id="pbar" style="width:0"></i></div>
+  <div class="small" id="pcount" style="margin-top:6px"></div>
+  <div id="psum" class="note" hidden style="margin-top:14px"></div>
+  <div id="gram" class="gram" hidden></div>
+  <div id="ostage">
+  <div class="stage" style="margin-top:18px">
+    <div>
+      <div class="fb" id="fb">Écoute, puis choisis la paire.</div>
+      <div class="word" id="pw">？</div>
+      <div class="py" id="ppy">&nbsp;</div><div class="gl" id="pgl">&nbsp;</div>
+      <div class="row">
+        <button class="btn pri" id="play">▶ Écouter <span class="small kbd" style="color:inherit">(espace)</span></button>
+        <button class="btn" id="cmp" hidden>Comparer avec ma réponse</button>
+        <button class="btn" id="next" hidden>Suivant <span class="kbd">(Entrée)</span></button>
+      </div>
+    </div>
+    <div class="fig" id="pfig"></div>
+  </div>
+  <div class="grid" id="agrid"></div>
+  <p class="small kbd">Clavier : espace = écouter, Entrée = suivant, chiffres = ton (0 = neutre ; pour une paire, tape les deux tons, ex. 2 puis 4). 3-3 n'est pas proposé : il se prononce 2-3.</p>
+  </div>
+</section>
+
+<section id="prod" class="band" hidden>
+  <details class="note" id="t1box"><summary><b>Tons seuls</b> : <span id="t1sum">à valider avant les paires</span></summary>
+    <p class="small">Pour chaque ton : écoute le modèle, enregistre-toi (le bouton ouvre l'enregistreur), regarde ta courbe. Un ton est <b>validé</b> quand tes 3 derniers premiers essais sont justes. Tant que les 4 ne le sont pas, commence chaque séance par ici.</p>
+    <div class="row" style="margin:4px 0"><span class="small" id="t1syl"></span><button class="btn" id="t1new">Autre syllabe</button></div>
+    <div id="t1rows"></div>
+  </details>
+  <div class="row" style="margin-top:0">
+    <div class="seg" id="pmode"><button class="btn" data-m="mem" aria-pressed="true">De mémoire</button><button class="btn" data-m="del" aria-pressed="false">Imitation retardée</button></div>
+    <label class="small" id="dlab" hidden>Délai <select id="delay"><option>2</option><option selected>3</option><option>5</option><option>8</option></select> s</label>
+    <p class="small" id="pplan" style="flex-basis:100%;margin:4px 0 0"></p>
+    <label class="small">Vérifier à la voix <select id="vone"><option value="1" selected>chaque mot</option><option value="0">non</option></select></label>
+    <label class="small">Mots à réviser <select id="rlen"><option>10</option><option selected>20</option><option>30</option><option>40</option></select></label>
+  </div>
+  <details class="note" id="rem" hidden style="margin:0 0 12px"><summary><b>Mes rappels</b> <span class="small">d'après MandaTone</span></summary><div id="remlist"></div></details>
+  <div class="bar"><i id="rbar" style="width:0"></i></div>
+  <div class="small" id="rcount" style="margin-top:6px"></div>
+  <div id="rsum" class="note" hidden style="margin-top:14px"></div>
+  <div class="stage" id="rstage" style="margin-top:12px">
+    <div>
+      <div class="word" id="rw"></div>
+      <div class="py" id="rpy"></div><div class="gl" id="rgl"></div>
+      <p class="tip" id="rtip"></p>
+      <p class="tip" id="rrem" hidden style="border-left:4px solid var(--t4);padding-left:10px;color:var(--ink)"></p>
+      <div class="count" id="cd" hidden></div>
+      <div class="fb" id="rstep"></div>
+      <div class="row">
+        <button class="btn pri" id="rplay">▶ Écouter le modèle</button>
+        <button class="btn" id="rok" disabled>Juste</button>
+        <button class="btn" id="rko" disabled>À revoir</button>
+      </div>
+      <div id="v1box" hidden><div class="row" style="margin:6px 0"><label class="btn" for="v1f" id="v1lab">🎙 Enregistrer ma réponse</label><input type="file" id="v1f" accept="audio/*" capture style="display:none"></div><div id="v1res" aria-live="polite"></div></div>
+    </div>
+    <div class="fig" id="rfig"></div>
+  </div>
+  <details class="note" id="vbox"><summary><b>Contrôle de ta voix</b> <span class="small">ta courbe, mesurée ici</span></summary>
+    <h3 style="margin:10px 0 4px;font-size:16px">1. Étalonnage (une fois par semaine)</h3>
+    <p class="small" id="vcalst"></p>
+    <ol class="steps small"><li>Appuie sur le bouton : l'enregistreur du téléphone s'ouvre.</li><li>Fais <b>3 à 5 glissades</b> de voix, du plus haut au plus bas, d'un seul trait (1 à 2 secondes chacune).</li><li>Puis dis <b>妈 麻 马 骂</b> normalement, avec une petite pause entre chaque.</li><li>Arrête et valide.</li></ol>
+    <div class="row"><label class="btn" for="vcalf">Étalonner ma voix</label><input type="file" id="vcalf" accept="audio/*" capture></div>
+    <p class="small" id="vcalmsg" aria-live="polite"></p>
+    <h3 style="margin:14px 0 4px;font-size:16px">2. Contrôler ma série</h3>
+    <div id="vlist"></div>
+    <div id="vgo"><ol class="steps small"><li>Ouvre l'<b>appli Enregistreur</b> de ton téléphone à part (pas avec le bouton ci-dessous : en revenant ici, il couperait l'enregistrement) et lance l'enregistrement. Il continue en arrière-plan.</li><li>Reviens ici et dis les mots de la liste <b>dans l'ordre</b>, avec <b>une bonne seconde de silence</b> entre chaque, sans écouter le modèle.</li><li>Retourne dans l'appli Enregistreur et arrête. Puis appuie sur le bouton et choisis le fichier le plus récent (dans « Fichiers » ou « Audio »).</li></ol>
+    <div class="row"><label class="btn pri" for="vchkf">Choisir l'enregistrement</label><input type="file" id="vchkf" accept="audio/*"></div></div>
+    <div id="vres" aria-live="polite"></div>
+  </details>
+  <p class="small">Dis le mot à voix haute <b>avant</b> d'écouter. Puis note-toi honnêtement : la courbe et le modèle te servent d'arbitre. <b>« Juste » seulement si ton premier essai était bon</b> : les essais suivants servent à corriger, pas à noter.</p>
+</section>
+
+<section id="suivi" class="band" hidden>
+  <div class="small" id="sync"></div>
+  <div class="note" id="mtexpbox" style="margin-top:10px"><b>Passer à Mes tons</b> <span class="small">(ton appli sur le téléphone)</span><div class="row" style="margin-top:6px"><button class="btn" type="button" id="mtexp">Copier mes données pour Mes tons</button></div><div class="small" id="mtmsg" aria-live="polite"></div><textarea id="mtbox" hidden readonly style="width:100%;min-height:80px;margin-top:6px"></textarea></div>
+  <div class="two" style="margin-top:12px">
+    <div><h2>Oreille, 7 derniers jours</h2><div class="heat" id="hp"></div><div class="small" id="lvsum" style="margin-top:10px"></div></div>
+    <div><h2>Production, 7 derniers jours</h2><div class="heat" id="hr"></div></div>
+  </div>
+  <div style="margin-top:28px">
+    <h2>Oreille, semaine par semaine</h2>
+    <p class="small" style="margin:0 0 8px">Compare les semaines sur un même exercice : passer au niveau suivant fait baisser le score, c'est normal. En gris : moins de 40 réponses, à prendre avec prudence.</p>
+    <label class="small">Exercice <select id="wsel"></select></label>
+    <div id="wchart" class="wchart"></div>
+    <div id="wleg" class="small" style="margin-top:4px"></div>
+    <div style="overflow-x:auto;margin-top:12px"><table class="wt" id="wtab"></table></div>
+  </div>
+  <div class="two" style="margin-top:28px">
+    <div><h3>Activité, 14 jours (items)</h3><div class="days" id="days"></div></div>
+    <form id="ci">
+      <h3>Revue de la semaine <span id="wk" class="small"></span></h3>
+      <p class="small" style="margin:0 0 8px">15 min le dimanche : on vérifie, on trouve le problème principal, on change une seule chose.</p>
+      <p class="small" style="margin:0 0 4px"><b>1. Vérifier</b> (calculé sur les 7 derniers jours)</p><div class="note" id="rvkpi" style="font-size:15px"></div>
+      <div id="rvsug"></div>
+      <div id="rvprev"></div>
+      <p class="small" style="margin:12px 0 4px"><b>2. Le problème principal</b> (un seul)</p><textarea id="rvprob" style="min-height:60px" placeholder="Ex. : je confonds encore 1 et 4 en syllabe seule"></textarea>
+      <p class="small" style="margin:12px 0 4px"><b>3. Pourquoi ?</b> Redemande « pourquoi » à chaque réponse, jusqu'à la cause (5 fois au plus)</p>
+      <div id="rvwhy"></div>
+      <p class="small" style="margin:12px 0 4px"><b>4. L'action de la semaine</b> (une seule, concrète)</p><input id="rvact" style="width:100%" placeholder="Ex. : à chaque item, me demander « est-ce que ça bouge ? »">
+      <p class="small" style="margin:12px 0 4px">Gaspillage repéré (facultatif) : une activité qui prend du temps sans faire avancer</p><input id="rvwaste" style="width:100%">
+      <p class="small" style="margin:16px 0 6px"><b>Ton état</b> · Fatigue (1 = en forme, 5 = saturé)</p><div class="seg" id="fat"></div>
+      <p class="small" style="margin:12px 0 6px">Plaisir à apprendre le mandarin (1 à 5)</p><div class="seg" id="fun"></div>
+      <p class="small" style="margin:12px 0 6px">Minutes de mandarin par jour, en moyenne</p><input id="mins" type="number" min="0" max="300" inputmode="numeric" style="width:8em">
+      <p class="small" style="margin:12px 0 6px">Autres remarques</p><textarea id="notes"></textarea>
+      <div class="row"><button class="btn pri">Enregistrer la revue</button><button class="btn" type="button" id="copy">Copier le résumé pour Claude</button></div>
+      <div class="small" id="cimsg"></div>
+      <details style="margin-top:14px"><summary class="small"><b>Journal des revues</b></summary><div id="rvlog"></div></details>
+    </form>
+  </div>
+</section>
+
+<section id="plan" class="band" hidden>
+  <div class="two">
+    <div>
+      <h2>Ta journée</h2>
+      <ul class="sched">
+        <li><b>6 h 30</b><span>Anki. Mandarin : dis le mot <b>avant</b> de retourner la carte, puis compare à l'audio.</span></li>
+        <li><b>Trajet aller</b><span>Onglet Oreille, une série de 40 (≈ 6 min, au casque, silencieux), puis le rappel de grammaire juste en dessous (1 min). Puis 5 min d’écoute seule d’une de tes vidéos de travail : téléphone en poche, sans pause ni sous-titres, en laissant filer ce qui t’échappe.</span></li>
+        <li><b>Pause</b><span>Shadowing mandarin 5 à 8 min sur un seul extrait court. Japonais : 2 fois par semaine.</span></li>
+        <li><b>Trajet retour</b><span>Atelier de japonais : « Aujourd'hui » (5 min). Puis WaniKani en révisions seulement, ou ton livre japonais.</span></li>
+        <li><b>Soir</b><span>Production, 20 mots (≈ 4 min). Avant : 3 ou 4 glissades de voix, du haut en bas (30 s). « Juste » seulement si le premier essai est bon.</span></li>
+        <li><b>Immersion</b><span><span class="small">30 à 60 min, après la production. Coche au fur et à mesure.</span><div id="tonight"></div></span></li>
+        <li><b>Coucher</b><span>Drama japonais, pour le plaisir, sans sous-titres si possible.</span></li>
+        <li><b>Dimanche</b><span>Revue de la semaine (onglet Suivi, 15 min), puis point avec Claude. Et l'export des phrases de l'Atelier vers Anki.</span></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Les étapes</h2>
+      <ul class="sched">
+        <li><b>Jusqu'au 15 janv.</b><span>Oreille en syllabe seule (niveau 0+) jusqu'à 75 % sur 7 jours : <b>atteint le 8 décembre</b>. Il reste, en cours : 10 min d'échange guidé en chinois, et te présenter sans lire.</span></li>
+        <li><b>Jusqu'au 30 avril</b><span>Oreille en mots de 2 syllabes : 1re syllabe (niveau 1), puis 2e syllabe (niveau 2), 70 % chacun. 20 duels ciblés quand une confusion domine. Production : 85 % du premier coup, en imitation retardée (3 s, 5 s, 8 s). Shadowing de phrases courtes, initiales r / h / zh. Un partenaire d'échange en plus du cours.</span></li>
+        <li><b>Jusqu'à fin 2027</b><span>Paire complète (niveau 3), puis mots de 3 syllabes. Conversations de 15 à 20 min sur ton quotidien et ton travail.</span></li>
+      </ul>
+      <p class="note">Change de niveau quand la ligne « Oreille » du jalon est atteinte : <b>75 %</b> sur 7 jours pour la syllabe seule, <b>70 %</b> pour les niveaux suivants (voir Mes jalons, juste en dessous). Avec le niveau sur <b>« Auto »</b>, l'appli le fait pour toi. Jour de fatigue : fais seulement la série Oreille. Un jour manqué n'est pas grave ; deux de suite, réduis la série à 20.</p>
+    </div>
+  </div>
+  <div style="margin-top:28px">
+    <details id="gramall" style="margin-bottom:24px"><summary><h2 style="display:inline">Ma grammaire</h2></summary><p class="small">Tout ce qu'on a vu ensemble. Chaque matin, après ta série Oreille, 3 de ces points reviennent au plus : ceux que tu sais reviennent de plus en plus tard.</p><ul class="glist" id="glist"></ul></details>
+    <h2>Mes jalons</h2>
+    <p class="small" style="margin-top:0">Les lignes « Oreille » se mettent à jour toutes seules, sur tes 7 derniers jours. Coche les autres quand c'est vrai. Jalon dépassé sans être atteint : on ajuste la méthode, pas forcément l'effort.</p>
+    <div id="jalons"></div>
+  </div>
+  <div style="margin-top:28px">
+    <h2>Mes vidéos de travail</h2>
+    <p class="small" style="margin:0 0 8px">Tu travailles 4 vidéos à la fois (2 débutant et 2 low intermediate si possible). Les autres attendent en réserve et prennent la place d'une vidéo retirée ou mise de côté. Une vidéo est retirée après deux écoutes de suite « presque tout compris », puis revient une fois, 10 jours plus tard, pour une écoute de contrôle. Une vidéo « trop dure » revient dans 30 jours.</p>
+    <form id="vadd" class="row" style="margin:8px 0">
+      <input id="vtitle" placeholder="Titre ou lien de la vidéo" autocomplete="off" style="flex:1 1 16em">
+      <select id="vlvl" aria-label="Niveau"><option value="deb">Débutant</option><option value="li">Low intermediate</option></select>
+      <select id="vstate" aria-label="État"><option value="new">Nouvelle</option><option value="work">Déjà vue avec sous-titres</option></select>
+      <button class="btn pri">Ajouter</button>
+    </form>
+    <div class="small" id="vmsg" aria-live="polite"></div>
+    <div id="vlist"></div>
+  </div>
+</section>
+</main>
+<script>
+{
+const W={
+"11":"飞机 fēijī avion,今天 jīntiān aujourd'hui,咖啡 kāfēi café,星期 xīngqī semaine,公司 gōngsī entreprise,医生 yīshēng médecin,交通 jiāotōng circulation,参加 cānjiā participer,声音 shēngyīn voix",
+"12":"中国 Zhōngguó Chine,欢迎 huānyíng bienvenue,新闻 xīnwén actualités,公园 gōngyuán parc,安全 ānquán sécurité,生活 shēnghuó vie,今年 jīnnián cette année,花园 huāyuán jardin",
+"13":"铅笔 qiānbǐ crayon,开始 kāishǐ commencer,身体 shēntǐ corps,黑板 hēibǎn tableau,机场 jīchǎng aéroport,发展 fāzhǎn développer,中午 zhōngwǔ midi,方法 fāngfǎ méthode",
+"14":"音乐 yīnyuè musique,天气 tiānqì météo,商店 shāngdiàn magasin,工作 gōngzuò travail,生日 shēngrì anniversaire,车站 chēzhàn gare,高兴 gāoxìng content,希望 xīwàng espérer",
+"10":"妈妈 māma maman,哥哥 gēge grand frère,桌子 zhuōzi table,杯子 bēizi verre,衣服 yīfu vêtement,箱子 xiāngzi valise",
+"21":"明天 míngtiān demain,昨天 zuótiān hier,时间 shíjiān temps,房间 fángjiān chambre,回家 huíjiā rentrer,南方 nánfāng le sud,毛衣 máoyī pull,国家 guójiā pays,熊猫 xióngmāo panda",
+"22":"学习 xuéxí étudier,同学 tóngxué camarade,银行 yínháng banque,人民 rénmín peuple,回答 huídá répondre,食堂 shítáng cantine,儿童 értóng enfant,邮局 yóujú poste",
+"23":"苹果 píngguǒ pomme,词典 cídiǎn dictionnaire,牛奶 niúnǎi lait,游泳 yóuyǒng nager,没有 méiyǒu ne pas avoir,啤酒 píjiǔ bière,结果 jiéguǒ résultat,门口 ménkǒu entrée",
+"24":"学校 xuéxiào école,同意 tóngyì être d'accord,随便 suíbiàn comme tu veux,文化 wénhuà culture,节目 jiémù émission,白色 báisè blanc,杂志 zázhì magazine",
+"20":"朋友 péngyou ami,什么 shénme quoi,名字 míngzi nom,孩子 háizi enfant,时候 shíhou moment,便宜 piányi bon marché,房子 fángzi maison,鼻子 bízi nez",
+"31":"老师 lǎoshī professeur,北京 Běijīng Pékin,好吃 hǎochī bon (à manger),手机 shǒujī portable,首都 shǒudū capitale,午餐 wǔcān déjeuner,老家 lǎojiā ville natale,女生 nǚshēng fille",
+"32":"美国 Měiguó États-Unis,法国 Fǎguó France,旅游 lǚyóu voyager,以前 yǐqián avant,小时 xiǎoshí heure,有名 yǒumíng célèbre,起床 qǐchuáng se lever,女儿 nǚ'ér fille (enfant)",
+"33":"你好 nǐhǎo bonjour,水果 shuǐguǒ fruit,可以 kěyǐ pouvoir,手表 shǒubiǎo montre,洗澡 xǐzǎo se laver,所以 suǒyǐ donc,老板 lǎobǎn patron,雨伞 yǔsǎn parapluie,法语 Fǎyǔ français",
+"34":"考试 kǎoshì examen,比赛 bǐsài match,礼物 lǐwù cadeau,晚饭 wǎnfàn dîner,感谢 gǎnxiè remercier,好看 hǎokàn joli,米饭 mǐfàn riz,请问 qǐngwèn excusez-moi",
+"30":"喜欢 xǐhuan aimer,姐姐 jiějie grande sœur,奶奶 nǎinai grand-mère,椅子 yǐzi chaise,我们 wǒmen nous,怎么 zěnme comment,耳朵 ěrduo oreille,早上 zǎoshang matin",
+"41":"面包 miànbāo pain,汽车 qìchē voiture,上班 shàngbān aller au travail,后天 hòutiān après-demain,唱歌 chànggē chanter,大家 dàjiā tout le monde,认真 rènzhēn sérieux,下班 xiàbān finir le travail",
+"42":"问题 wèntí question,练习 liànxí exercice,大学 dàxué université,自然 zìrán nature,去年 qùnián l'an dernier,复习 fùxí réviser,地图 dìtú carte,外国 wàiguó étranger",
+"43":"电脑 diànnǎo ordinateur,汉语 Hànyǔ chinois,地铁 dìtiě métro,历史 lìshǐ histoire,报纸 bàozhǐ journal,字典 zìdiǎn dictionnaire,下午 xiàwǔ après-midi,跳舞 tiàowǔ danser",
+"44":"再见 zàijiàn au revoir,电视 diànshì télé,现在 xiànzài maintenant,饭店 fàndiàn restaurant,睡觉 shuìjiào dormir,教室 jiàoshì salle de classe,世界 shìjiè monde,快乐 kuàilè joyeux",
+"40":"爸爸 bàba papa,弟弟 dìdi petit frère,妹妹 mèimei petite sœur,谢谢 xièxie merci,漂亮 piàoliang beau,意思 yìsi sens,豆腐 dòufu tofu,地方 dìfang endroit"};
+const WORDS={};for(const k in W)WORDS[k]=W[k].split(',').map(s=>{const p=s.split(' ');return{h:p[0],py:p[1],gl:p.slice(2).join(' '),k}});
+const KEYS=Object.keys(W), PKEYS=KEYS.filter(k=>k!=='33');
+/* Trap syllables: every syllable here exists in all four tones (mā 妈, má 麻, mǎ 马, mà 骂),
+   so knowing the word gives no clue: only the ear can tell which tone was played. */
+const SETS=`妈麻马骂 mā má mǎ mà|衣姨椅意 yī yí yǐ yì|八拔把爸 bā bá bǎ bà|诗十使是 shī shí shǐ shì|屋无五雾 wū wú wǔ wù|夫服府父 fū fú fǔ fù|鸡急挤记 jī jí jǐ jì|七骑起气 qī qí qǐ qì|汤糖躺烫 tāng táng tǎng tàng|秃图土兔 tū tú tǔ tù|呼湖虎户 hū hú hǔ hù|逼鼻笔必 bī bí bǐ bì|低敌底帝 dī dí dǐ dì|西习洗细 xī xí xǐ xì|书赎鼠树 shū shú shǔ shù|咪迷米密 mī mí mǐ mì|猪竹主住 zhū zhú zhǔ zhù|英迎影硬 yīng yíng yǐng yìng|弯完晚万 wān wán wǎn wàn|温文稳问 wēn wén wěn wèn|出除楚触 chū chú chǔ chù|烟盐眼艳 yān yán yǎn yàn|千钱浅欠 qiān qián qiǎn qiàn|迂鱼雨玉 yū yú yǔ yù|腰摇咬药 yāo yáo yǎo yào|通同桶痛 tōng tóng tǒng tòng|香详想象 xiāng xiáng xiǎng xiàng|方房访放 fāng fáng fǎng fàng|知直纸治 zhī zhí zhǐ zhì|青晴请庆 qīng qíng qǐng qìng|锅国果过 guō guó guǒ guò|掏桃讨套 tāo táo tǎo tào|捞劳老涝 lāo láo lǎo lào|包雹饱报 bāo báo bǎo bào|批皮匹屁 pī pí pǐ pì|梯题体替 tī tí tǐ tì|拼贫品聘 pīn pín pǐn pìn|居局举句 jū jú jǔ jù|区渠取去 qū qú qǔ qù|需徐许续 xū xú xǔ xù|抽愁丑臭 chōu chóu chǒu chòu|渣闸眨榨 zhā zhá zhǎ zhà|掰白百败 bāi bái bǎi bài|灰回毁惠 huī huí huǐ huì|威围伟未 wēi wéi wěi wèi|央羊养样 yāng yáng yǎng yàng|街节姐借 jiē jié jiě jiè|些鞋写谢 xiē xié xiě xiè|椰爷野夜 yē yé yě yè|挖娃瓦袜 wā wá wǎ wà|鸭牙哑亚 yā yá yǎ yà|舟轴肘宙 zhōu zhóu zhǒu zhòu|优油有又 yōu yóu yǒu yòu|身神审肾 shēn shén shěn shèn|撑城逞秤 chēng chéng chěng chèng|先咸显线 xiān xián xiǎn xiàn|欢环缓换 huān huán huǎn huàn|冤园远院 yuān yuán yuǎn yuàn|猜才彩菜 cāi cái cǎi cài|汪王网忘 wāng wáng wǎng wàng|吃迟尺赤 chī chí chǐ chì|多夺朵剁 duō duó duǒ duò|拖驼妥唾 tuō tuó tuǒ tuò|芬坟粉粪 fēn fén fěn fèn|星形醒性 xīng xíng xǐng xìng|风逢讽凤 fēng féng fěng fèng|宣玄选炫 xuān xuán xuǎn xuàn|搭达打大 dā dá dǎ dà`;
+const CHARS={1:[],2:[],3:[],4:[]};for(const s of SETS.split('|')){const[h,...p]=s.split(' ');for(let t=1;t<=4;t++)CHARS[t].push({h:h[t-1],p:p[t-1],b:p[0].normalize('NFD').replace(/u\u0308/g,'v').replace(/[\u0300-\u036f]/g,'')})}
+/* ---------- native recordings (Tone Perfect, Michigan State University): syllables × 4 tones × 6 speakers, played with Web Audio ---------- */
+const TP={idx:null,ch:null,buf:{},cache:new Map(),ctx:null,node:null,loading:false,nload:0,widx:null,wbuf:null,nw:null,nwbuf:null,nwBy:null,nwLoading:false};
+let CS=CHARS;/* syllables used by levels 0 and 0+: the trap syllables above, or Tone Perfect's when the native voices are chosen */
+const tpOn=()=>$('src').value==='tp';
+function tpCtx(){try{if(!TP.ctx)TP.ctx=new(window.AudioContext||window.webkitAudioContext)();if(TP.ctx.state==='suspended')TP.ctx.resume().catch(()=>{})}catch(e){}return TP.ctx}
+function tpSync(){CS=tpOn()&&TP.ch?TP.ch:CHARS}
+function tpInfo(){if(!tpOn())return;const n=TP.idx?TP.idx.spk.length:6;$('vinfo').textContent=!TP.idx&&!TP.loading?'Enregistrements natifs indisponibles : voix de synthèse utilisées.':TP.nload<n?`Enregistrements natifs : ${TP.nload} / ${n} voix chargées…`:`Syllabes natives du ministère de l'Éducation de Taïwan (data.gov.tw) : ${TP.idx.syl.length} syllabes × 4 tons × ${n} voix. ${TP.widx?`Mots réels : ${Object.keys(TP.widx.off).length} enregistrés par une locutrice native (audio-cmn, Yue Tan, CC BY-SA), pour le modèle en Production et la comparaison après ta réponse. La question des niveaux 2 et 3 reste en voix de synthèse, pour que la voix ne trahisse pas les vrais mots. Niveau 1 : la moitié des questions sont des mots de 2 syllabes que tu ne connais pas (HSK 4 à 6), lus par la même locutrice${TP.nw?` (${TP.nw.length} mots)`:''}, tons d'après CC-CEDICT ; l'autre moitié, des syllabes piégées en voix de synthèse.`:'Les mots de 2 syllabes restent en voix de synthèse.'}`}
+async function tpLoad(){if(TP.loading||TP.idx)return;TP.loading=true;tpInfo();
+  try{const r=await fetch('audio/tp_index.json');if(!r.ok)throw 0;TP.idx=await r.json();
+    TP.ch={1:[],2:[],3:[],4:[]};for(const x of TP.idx.syl)for(let t=1;t<=4;t++)TP.ch[t].push({h:x.h[t-1],p:x.p[t-1],s:'tp:'+x.s+t+':'+x.h[t-1]});tpSync();
+    for(const sp of TP.idx.spk){try{const b=await fetch('audio/'+((TP.idx.file||{})[sp]||sp+'.mp3'));if(b.ok){TP.buf[sp]=await b.arrayBuffer();TP.nload++;tpInfo()}}catch(e){}}}catch(e){TP.idx=null}
+  /* Real two-syllable words read by a native speaker (audio-cmn): one pack, offsets in mots.json. */
+  await tpWordsLoad();
+  TP.loading=false;tpInfo()}
+/* The native word pack is loaded whatever voice the Ear tab uses: Production and the voice check always use it. */
+async function tpWordsLoad(){if(TP.wbuf||TP.wloading)return;TP.wloading=true;
+  try{const r=await fetch('audio/mots.json');if(r.ok){const wi=await r.json(),b=await fetch('audio/mots.mp3');if(b.ok){TP.wbuf=await b.arrayBuffer();TP.widx=wi}}}catch(e){}TP.wloading=false}
+setTimeout(()=>tpWordsLoad(),1200);
+const tpWordAny=h=>!!(TP.widx&&TP.wbuf&&TP.widx.off[h]),tpWord=h=>tpOn()&&tpWordAny(h);
+/* Level 1+: two-syllable words he does not know yet (HSK 4–6), read by a native speaker (audio-cmn), tones from CC-CEDICT.
+   Loaded the first time a word level is played with the native voices. */
+const NWK='tons-nwseen';let NWSEEN=[];try{NWSEEN=JSON.parse(localStorage.getItem(NWK)||'[]')}catch(e){}
+async function nwLoad(){if(TP.nw||TP.nwLoading)return;TP.nwLoading=true;
+  try{const r=await fetch('audio/inconnus.json');if(r.ok){const j=await r.json(),b=await fetch('audio/inconnus.mp3');if(b.ok){TP.nwbuf=await b.arrayBuffer();TP.nw=j.w;TP.nwBy={};j.w.forEach((x,i)=>{(TP.nwBy[x[2]]=TP.nwBy[x[2]]||[]).push(i)});tpInfo();renderLevel();nwmLoad()}}}catch(e){}
+  TP.nwLoading=false}
+/* level 1 always uses the native word pack, whatever voice the other levels use */
+const nwReady=()=>!!(TP.nw&&TP.nwbuf);
+function nwItem(k){const L=TP.nwBy&&TP.nwBy[k];if(!L||!L.length)return null;const seen=new Set(NWSEEN),fresh=L.filter(i=>!seen.has(i)),i=rnd(fresh.length?fresh:L),x=TP.nw[i];
+  NWSEEN.push(i);if(NWSEEN.length>600)NWSEEN=NWSEEN.slice(-600);try{localStorage.setItem(NWK,JSON.stringify(NWSEEN))}catch(e){}
+  const m=!!(TP.nwm&&TP.nwmbuf)&&Math.random()<0.5;return{h:x[0],py:x[1],k,gl:`mot natif que tu ne connais pas (HSK ${x[3]})${m?' · voix grave':''}`,s:'nw:'+i+':'+x[0]+(m?':m':''),nw:true,nm:m}}
+async function playBuf(id,buf,off,len){try{const ctx=tpCtx();if(!ctx||!buf)return false;let ab=TP.cache.get(id);
+  if(!ab){ab=await new Promise((res,rej)=>{const pr=ctx.decodeAudioData(buf.slice(off,off+len),res,rej);if(pr&&pr.catch)pr.catch(rej)});TP.cache.set(id,ab);if(TP.cache.size>80)TP.cache.delete(TP.cache.keys().next().value)}
+  if(ctx.state!=='running'){try{await ctx.resume()}catch(e){}if(ctx.state!=='running')return false}
+  return await new Promise(res=>{const n=ctx.createBufferSource();n.buffer=ab;n.connect(ctx.destination);TP.node=n;n.onended=()=>{if(TP.node===n)TP.node=null;res(true)};n.start()})}catch(e){return false}}
+const playNW=(i,m)=>{if(m&&TP.nwm&&TP.nwmbuf){const o=TP.nwm[i];if(o)return playBuf('nwm_'+i,TP.nwmbuf,o[0],o[1])}const x=TP.nw&&TP.nw[i];return x?playBuf('nw_'+i,TP.nwbuf,x[4],x[5]):Promise.resolve(false)};
+/* A second, male voice for the same words, made from the same recordings (pitch lowered by 15 semitones and timbre adjusted
+   with Praat; the tone contours are unchanged), so the ear does not settle on one voice's pitch range. Loaded after the main pack. */
+async function nwmLoad(){if(TP.nwm||TP.nwmLoading)return;TP.nwmLoading=true;try{const r=await fetch('audio/inconnus_m.json');if(r.ok){const j=await r.json(),b=await fetch('audio/inconnus_m.mp3');if(b.ok){TP.nwmbuf=await b.arrayBuffer();TP.nwm=j.off}}}catch(e){}TP.nwmLoading=false}
+async function playWord(h){try{const ctx=tpCtx(),o=TP.widx&&TP.widx.off[h];if(!ctx||!o||!TP.wbuf)return false;const id='w_'+h;let ab=TP.cache.get(id);
+  if(!ab){ab=await new Promise((res,rej)=>{const pr=ctx.decodeAudioData(TP.wbuf.slice(o[0],o[0]+o[1]),res,rej);if(pr&&pr.catch)pr.catch(rej)});TP.cache.set(id,ab);if(TP.cache.size>80)TP.cache.delete(TP.cache.keys().next().value)}
+  if(ctx.state!=='running'){try{await ctx.resume()}catch(e){}if(ctx.state!=='running')return false}
+  return await new Promise(res=>{const n=ctx.createBufferSource();n.buffer=ab;n.connect(ctx.destination);TP.node=n;n.onended=()=>{if(TP.node===n)TP.node=null;res(true)};n.start()})}catch(e){return false}}
+function tpSpk(){const k=Object.keys(TP.buf);return k.length?rnd(k):null}
+async function tpBuffer(key,sp){const id=key+'_'+sp;if(TP.cache.has(id))return TP.cache.get(id);const o=TP.idx&&TP.idx.off[sp]&&TP.idx.off[sp][key],b=TP.buf[sp];if(!o||!b)return null;
+  const ab=await new Promise((res,rej)=>{const pr=tpCtx().decodeAudioData(b.slice(o[0],o[0]+o[1]),res,rej);if(pr&&pr.catch)pr.catch(rej)});TP.cache.set(id,ab);if(TP.cache.size>80)TP.cache.delete(TP.cache.keys().next().value);return ab}
+/* Plays one recording with the current item's speaker (so a comparison changes only the tone); true once heard, false if it could not play. */
+async function playTP(key,o){o=o||{};try{const ctx=tpCtx();if(!ctx)return false;let sp=P.tpSpk;if(!sp||!TP.buf[sp])sp=P.tpSpk=tpSpk();if(!sp)return false;
+  const ab=await tpBuffer(key,sp);if(!ab)return false;if(ctx.state!=='running'){try{await ctx.resume()}catch(e){}if(ctx.state!=='running')return false}
+  /* half: a 3rd tone before another tone is said low without its final rise; keep the first 55 % of the voiced part and fade out */
+  let off=0,dur;if(o.half){const d=ab.getChannelData(0);let pk=0;for(let i=0;i<d.length;i++)pk=Math.max(pk,Math.abs(d[i]));let a=0,b=d.length-1;while(a<b&&Math.abs(d[a])<pk*0.05)a++;while(b>a&&Math.abs(d[b])<pk*0.05)b--;off=a/ab.sampleRate;dur=(b-a)*0.55/ab.sampleRate}
+  return await new Promise(res=>{const n=ctx.createBufferSource();n.buffer=ab;let out=ctx.destination;if(dur){const g=ctx.createGain();g.gain.setValueAtTime(1,ctx.currentTime+Math.max(0,dur-0.04));g.gain.linearRampToValueAtTime(0,ctx.currentTime+dur);g.connect(ctx.destination);out=g}
+    n.connect(out);TP.node=n;n.onended=()=>{if(TP.node===n)TP.node=null;res(true)};if(dur)n.start(0,off,dur);else n.start()})}catch(e){return false}}
+/* Audio may only start after a tap: unlock it on the first ones. */
+['click','touchend','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(tpOn())tpCtx()},true));
+/* With native voices on, trap syllables are said by a native speaker too: each syllable from Tone Perfect, one after the other,
+   same speaker (only the sets Tone Perfect has are used). Otherwise the synthetic voice says the pair. */
+const tpHas=(c,t)=>!!(TP.idx&&TP.idx.off&&TP.idx.off[TP.idx.spk[0]]&&TP.idx.off[TP.idx.spk[0]][c.b+t]);
+function randItem(k){const nat=tpOn()&&TP.idx&&TP.buf&&Object.keys(TP.buf).length,okA=c=>!nat||tpHas(c,k[0]),okB=c=>!nat||tpHas(c,k[1]);
+  const LA=CHARS[k[0]].filter(okA),a=rnd(LA.length?LA:CHARS[k[0]]);let b,n=0;const LB=CHARS[k[1]].filter(okB),L2=LB.length?LB:CHARS[k[1]];do{b=rnd(L2)}while(b.h===a.h&&++n<20);
+  const it={h:a.h+b.h,py:a.p+b.p,gl:'syllabes piégées : chacune existe aux 4 tons',k,rand:true,ia:CHARS[k[0]].indexOf(a),ib:CHARS[k[1]].indexOf(b)};
+  if(nat&&tpHas(a,k[0])&&tpHas(b,k[1])&&tpHas(a,'2'))it.tp=tpPairKeys(a,b,k);return it}
+/* the two native syllables as a speaker links them: 3-3 is said 2-3 (the first takes a recorded 2nd tone);
+   a 3 before 1, 2 or 4 is a half 3 (low, without the final rise). The answer stays the written tones. */
+function tpPairKeys(a,b,k){const t1=k[0]==='3'&&k[1]==='3'?'2':k[0];return[a.b+t1+':'+a.h+(k[0]==='3'&&k[1]!=='3'?':h':''),b.b+k[1]+':'+b.h]}
+/* the steps that say an item: two native syllables, or the item's own text */
+const sayOf=(it,o)=>it&&it.tp?it.tp.map((x,i)=>Object.assign({text:'tp:'+x,syn:true,nonum:true},i===0?o:{})):[Object.assign({text:it.s||it.h},o)];
+/* The same two trap syllables, said with other tones (every trap syllable exists in all four). */
+function randTwin(c,k){if(!(c.ia>=0&&c.ib>=0)||k[1]==='0')return null;const a=CHARS[k[0]][c.ia],b=CHARS[k[1]][c.ib],w={h:a.h+b.h,py:a.p+b.p,gl:'mêmes syllabes, autres tons',k};if(c.tp&&tpHas(a,k[0])&&tpHas(b,k[1])&&tpHas(a,'2'))w.tp=tpPairKeys(a,b,k);return w}
+const lab=k=>k[0]+'-'+(k[1]==='0'?'N':k[1]);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const COL=['--t0','--t1','--t2','--t3','--t4'];
+const PREF='tons-prefs',PIDS=['len','rlen','wmode','delay','lvl','speed','once','auto','src','vone'];
+const labK=k=>k[0]==='s'?`syllabe seule ton ${k[1]}`:k[0]==='d'?(k.length===3?`duel ${k[1]}↔${k[2]}`:`duel ton ${k[1]}`):k[0]==='a'?`1re syll. ton ${k[1]}`:k[0]==='b'?`2e syll. ${k[1]==='0'?'neutre':'ton '+k[1]}`:lab(k);
+const labC=c=>{const[a,b]=c.split('>');return a[0]==='s'?`syllabe seule : ton ${a[1]} → répondu ${b[1]}`:a[0]==='d'?`duel : ton ${a[1]} → répondu ${b[1]}`:a[0]==='a'||a[0]==='b'?`${labK(a)} → répondu ${b[1]==='0'?'neutre':b[1]}`:`${lab(a)} → répondu ${lab(b)}`};
+function savePrefs(){try{localStorage.setItem(PREF,JSON.stringify(Object.fromEntries(PIDS.map(id=>[id,$(id).value]))))}catch(e){}}
+try{const p=JSON.parse(localStorage.getItem(PREF)||'{}');for(const id of PIDS){const el=$(id);if(p[id]&&[...el.options].some(o=>o.value===p[id]))el.value=p[id]}}catch(e){}
+for(const id of['wmode','delay','speed'])$(id).addEventListener('change',savePrefs);
+
+/* ---------- contour (Chao 1–5) ---------- */
+function shape(k){const a=+k[0],b=+k[1];
+  const f={1:[5,5],2:[3,5],3:b===3?[3,5]:[2,1],4:b===4?[5,3]:[5,1]}[a];
+  const s=b===0?[[0,0,0,2,3,4,1][a+2]||2]:{1:[5,5],2:[3,5],3:[2,1,4],4:[5,1]}[b];
+  return[[f,a===3&&b===3?2:a],[s,b]]}
+function drawFig(el,k){const W0=el.clientWidth||320,H=el.clientHeight||200,pad=28,y=v=>H-pad-(v-1)*(H-2*pad)/4;
+  const one=k.length===1,[[f,ca],[s,cb]]=one?[[[5,5],1],[[5,5],1]]:shape(k),half=(W0-2*pad)/2;let g='';
+  for(let v=1;v<=5;v++)g+=`<line x1="${pad}" x2="${W0-pad}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1.5"/><text x="${pad-16}" y="${y(v)+5}" font-size="13" fill="var(--mut)">${v}</text>`;
+  const seg=(pts,x0,w,c,neutral)=>{if(neutral){const cx=x0+w*.3;return`<line x1="${cx}" x2="${cx+w*.22}" y1="${y(pts[0])}" y2="${y(pts[0])}" stroke="var(${COL[c]})" stroke-width="10" stroke-linecap="round"/>`}
+    const n=pts.length,P=pts.map((v,i)=>[x0+w*.12+i*(w*.76)/(n-1),y(v)]),pl=a=>a.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '),
+      solid=a=>`<polyline points="${pl(a)}" fill="none" stroke="var(${COL[c]})" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`;
+    /* Full tone 3 (2-1-4): the dip is solid, the optional rise dashed and lighter. */
+    if(n===3&&pts[2]>pts[1])return solid(P.slice(0,2))+`<polyline points="${pl(P.slice(1))}" fill="none" stroke="var(${COL[c]})" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 12" opacity=".7"/>`;
+    return solid(P)};
+  if(one){const t=+k;g+=seg({1:[5,5],2:[3,5],3:[2,1,4],4:[5,1]}[t],pad+half/2,half,t,false)}
+  else g+=seg(f,pad,half,ca,false)+seg(s,pad+half,half,cb,+k[1]===0);
+  el.innerHTML=`<svg viewBox="0 0 ${W0} ${H}" role="img" aria-label="${one?'Courbe du ton '+k:'Courbe de la paire '+lab(k)}">${g}</svg>`}
+function tips(k){const a=+k[0],b=+k[1],t=[];
+  if(a===3&&b!==3)t.push("Le 3 devant un autre ton reste bas et ne remonte pas : c'est un demi-3e ton (21).");
+  if(a===3&&b===3)t.push("3 + 3 : le premier devient un 2e ton, comme ní hǎo.");
+  if(a===1)t.push(b===1?"Deux plateaux à la même hauteur, tout en haut de ta voix : ne redescends pas sur la 2e syllabe.":"Le 1 démarre au plafond de ta voix et y reste, sans fléchir avant la 2e syllabe.");
+  if(b===1&&a!==1)t.push("Pour le 1 final, remonte au plafond : aussi haut que le début d'un 4e ton.");
+  if(a===4&&b===4)t.push("Le premier 4 tombe à mi-hauteur, le second tombe jusqu'en bas.");
+  if(b===3&&a!==3)t.push("Le 3 final plonge tout en bas ; la petite remontée est facultative.");
+  if(b===0)t.push("Le neutre est court et léger. Sa hauteur dépend du ton d'avant : après un 3, il remonte.");
+  if(a===2&&b===3)t.push("Monte, puis plonge bas. 3-3 sonne exactement pareil.");
+  return t.slice(0,2).join(' ')}
+
+/* ---------- storage ---------- */
+const LS='tons-v1';let S={days:{},checkins:{}};
+try{const r=localStorage.getItem(LS);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+/* ---------- level 1: native words only; two choices while four is too hard ----------
+   Two choices (the right tone and the one most often confused with it) until 80 % over 60 answers since the switch,
+   then four choices; back to two if four-choice falls under 45 % over 60 answers. Two-choice answers are stored as
+   e1..e4 so the a70 milestone counts only four-choice answers on real native words. */
+const L1K='tons-l1m';let L1M=(()=>{try{return JSON.parse(localStorage.getItem(L1K))}catch(e){return null}})()||{m:'duel',ch:today()};
+function l1Since(re){let ok=0,n=0;for(const id in S.days){if(id<L1M.ch)continue;const p=(S.days[id]||{}).perc||{};for(const k in p)if(re.test(k)){ok+=p[k][0];n+=p[k][1]}}return{ok,n,acc:n?ok/n:0}}
+function l1Mode(){const r=l1Since(L1M.m==='duel'?/^e[1-4]$/:/^a[1-4]$/);let sw=null;
+  if(L1M.m==='duel'&&r.n>=60&&r.acc>=0.8)sw='four';else if(L1M.m==='four'&&r.n>=60&&r.acc<0.45)sw='duel';
+  if(sw){L1M={m:sw,ch:today()};try{localStorage.setItem(L1K,JSON.stringify(L1M))}catch(e){}}return L1M.m}
+function l1Rival(t){const c=pairConf(confStats(14)),o=['1','2','3','4'].filter(x=>x!==t),w=o.map(x=>1+(c[[t,x].sort().join('')]||0));
+  let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<o.length;i++){r-=w[i];if(r<=0)return o[i]}return o[o.length-1]}
+function isoWeek(d=new Date()){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return t.getUTCFullYear()+'-W'+String(Math.ceil(((t-y)/864e5+1)/7)).padStart(2,'0')}
+const total=d=>{let n=0;for(const m of['perc','prod'])for(const k in(d&&d[m])||{})n+=d[m][k][1];return n};
+let db=null,chain=Promise.resolve(),tmr=null,dirty=new Set();
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function flush(){clearTimeout(tmr);if(!db)return;const ids=[...dirty];dirty.clear();
+  for(const id of ids){const body=JSON.parse(JSON.stringify(S.days[id]));chain=chain.then(()=>db.doc('days/'+id).set(body)).catch(e=>{$('sync').textContent='Enregistrement en ligne impossible ('+e.code+'), données gardées sur cet appareil.'})}}
+function record(mode,k,ok){const id=today(),d=S.days[id]||(S.days[id]={perc:{},prod:{}});d[mode]=d[mode]||{};const c=d[mode][k]||(d[mode][k]=[0,0]);c[0]+=ok?1:0;c[1]++;d.updated=Date.now();saveLocal();dirty.add(id);clearTimeout(tmr);tmr=setTimeout(flush,2500);renderStatus()}
+function recordConf(key,chosen){const id=today(),d=S.days[id]||(S.days[id]={perc:{},prod:{}});d.conf=d.conf||{};const c=key+'>'+chosen;d.conf[c]=(d.conf[c]||0)+1;saveLocal();dirty.add(id)}
+/* Ear answers per voice heard last before answering ('sys' or 'claude'), to see whether one voice lowers the score. */
+const VN={sys:'Système',claude:'Claude',tp:'Natives',tpw:'Mots natifs',nw:'Mots natifs inconnus'};
+function recordVoice(v,ok){const id=today(),d=S.days[id]||(S.days[id]={perc:{},prod:{}});d.voice=d.voice||{};const c=d.voice[v]||(d.voice[v]=[0,0]);c[0]+=ok?1:0;c[1]++;saveLocal();dirty.add(id)}
+function confStats(days){const out={},lim=new Date();lim.setDate(lim.getDate()-days+1);const ls=lim.getFullYear()+'-'+String(lim.getMonth()+1).padStart(2,'0')+'-'+String(lim.getDate()).padStart(2,'0');
+  for(const id in S.days){if(id<ls)continue;const c=S.days[id].conf||{};for(const k in c)out[k]=(out[k]||0)+c[k]}return out}
+/* Progressive levels: 0 = duels (one syllable, two choices: the most confused tones), 1 = tone of the 1st syllable, 2 = tone of the 2nd, 3 = whole pair.
+   Auto moves up at 80 % over the last 40 answers (85 % for duels, where chance is 50 %). */
+let LV={cur:1,hist:{0:[],1:[],2:[],3:[]},updated:0};
+let lvLocal=false;try{const r=localStorage.getItem('tons-level');if(r){LV=Object.assign(LV,JSON.parse(r));lvLocal=true}}catch(e){}
+let lvTmr=null;
+function saveLV(){LV.updated=Date.now();try{localStorage.setItem('tons-level',JSON.stringify(LV))}catch(e){}
+  if(!db)return;clearTimeout(lvTmr);lvTmr=setTimeout(()=>{const b=JSON.parse(JSON.stringify(LV));chain=chain.then(()=>db.doc('meta/level').set(b)).catch(()=>{})},2000)}
+/* Level order: 0 duels → 4 (shown "0+": one syllable, 4 choices) → 1 → 2 → 3. Stored ids stay numbers; only the display uses "0+". */
+const NEXT={0:4,4:1,1:2,2:3},LVD={0:'0',4:'0+',1:'1',2:'2',3:'3'};
+/* One-time moves: a learner under 70 % at level 1 starts from duels (d=1), then from the single-syllable step (d=2). */
+function migLV(){LV.hist=LV.hist||{};LV.hist[0]=LV.hist[0]||[];LV.hist[4]=LV.hist[4]||[];const h=LV.hist[1]||[],low=!h.length||h.reduce((a,b)=>a+b,0)/h.length<0.7;let ch=false;
+  if(!LV.d){LV.d=1;ch=true;if(LV.cur===1&&low)LV.cur=0}
+  if(LV.d<2){LV.d=2;ch=true;if(LV.cur===1&&low)LV.cur=4}
+  return ch}
+/* Without saved local data, keep updated at 0 so a level stored online still wins. */
+if(migLV()&&lvLocal)saveLV();
+const LVN={0:'duels (2 choix)',4:'syllabe seule (4 choix)',1:'1re syllabe',2:'2e syllabe',3:'paire complète'};
+const UP=L=>L===0?0.85:0.8;
+let duelP=null;/* pair of a targeted duel series, e.g. '14' */
+/* Auto follows the plan: the level of the first ear line not yet reached in the milestones (0+, then 1, 2, 3). */
+const PLV={s75:4,a70:1,b70:2,p70:3};
+function planLevel(){try{const A=activeEar(),L=A?(PLV[A.it.id]??3):3;LV.cur=L;return L}catch(e){return LV.cur}}
+function earGoal(){try{const A=activeEar();return A?A.it.auto.min:null}catch(e){return null}}
+const level=()=>{if(duelP)return 0;const v=$('lvl').value;return v==='auto'?planLevel():+v};
+/* Targeted duels: one tip per tone pair. */
+const DTIP={'14':'La note <b>tient-elle</b> ? Long et stable = 1. Court, qui chute d\'un coup = 4. Une petite retombée tout à la fin n\'est pas un 4 : juge le milieu du son.','23':'Le 2 <b>monte franchement</b>. Le 3 reste au fond, grave, parfois grinçant.','12':'Le 1 reste en haut du début à la fin. Le 2 part plus bas et monte.','24':'Ça va <b>vers le haut</b> (2) ou <b>vers le bas</b> (4) ?','34':'Le 4 part tout en haut et chute. Le 3 est bas dès le début.','13':'Haut et stable = 1. Bas et grave = 3.'};
+function renderLevel(){if(duelP){const p=duelP;$('lvinfo').innerHTML=`<b>Duels ciblés · ton ${p[0]} ou ton ${p[1]}.</b> ${DTIP[p]} Fredonne bouche fermée avant de répondre. Ta prochaine série reprend ton niveau habituel.`;return}
+  const L=level(),h=LV.hist[L]||[],acc=h.length?Math.round(100*h.reduce((a,b)=>a+b,0)/h.length):0,auto=$('lvl').value==='auto';
+  if(L===0){$('lvinfo').innerHTML=`<b>Niveau 0 · Duels.</b> Une syllabe seule, deux choix seulement : les tons que tu confonds le plus. Ne te demande qu'une chose : <b>ça monte, ça descend, ou ça reste plat ?</b> Fredonne la mélodie bouche fermée avant de répondre. Après chaque réponse, « Comparer » te fait entendre les deux tons sur la même syllabe.<br><span class="small">${h.length} / 40 réponses récentes · ${acc} % justes.${auto?' Niveau 0+ à 85 % sur 40 réponses.':''}</span>`;return}
+  if(L===4){$('lvinfo').innerHTML=`<b>Niveau 0+ · Syllabe seule, 4 choix.</b> Toujours une syllabe seule, mais tu choisis parmi les 4 tons. Commence haut ? Écoute le milieu : <b>la note tient = 1, elle chute d'un coup = 4</b> (le 4 est aussi le plus court). Une petite retombée tout à la fin n'est pas un 4. Commence plus bas ? <b>monte franchement = 2, reste au fond = 3</b>. Le 3 ne remonte pas toujours : écoute le début et le milieu du son, pas la fin. Fredonne avant de répondre.<br><span class="small">${h.length} / 40 réponses récentes · ${acc} % justes.${auto?' Niveau 1 à 80 % sur 40 réponses.':''}</span>`;return}
+  $('lvinfo').innerHTML=`<b>Niveau ${L} · ${LVN[L]}.</b> ${L===1?'Écoute la paire, réponds seulement le ton de la 1re syllabe.':L===2?'Écoute la paire, réponds seulement le ton de la 2e syllabe.':'Réponds la paire complète.'} Astuce : la syllabe commence-t-elle haut (1 reste plat, 4 chute) ou plutôt bas (2 monte, 3 reste au fond) ?<br><span class="small">${h.length} / 40 réponses récentes à ce niveau · ${acc} % justes.${L===1?' Uniquement de vrais mots natifs que tu ne connais pas : ton vocabulaire ne peut pas t\'aider.'+(L1M.m==='duel'?(()=>{const r=l1Since(/^e[1-4]$/);return` <b>Deux choix</b> pour l\'instant (le bon ton et celui que tu confonds le plus avec lui) : ${r.n?Math.round(100*r.acc)+' % sur '+r.n+' réponses':'pas encore de réponse'}. À 80 % sur 60 réponses, tu passes à quatre choix.`})():' Quatre choix : c\'est sur eux que compte ton jalon.'):''}${auto&&L!==3&&earGoal()?` Niveau suivant quand ton jalon Oreille est atteint : ${Math.round(100*earGoal())} % sur 7 jours.`:''}</span>`}
+function lvPush(L,ok){const h=LV.hist[L]||(LV.hist[L]=[]);h.push(ok?1:0);if(h.length>40)h.shift();let up=false;
+  if($('lvl').value==='auto'&&!duelP){const A=activeEar();if(A&&PLV[A.it.id]===L&&jlAuto(A.it.auto).hit){JL.done[A.J.id+'.'+A.it.id]=today();saveJL();const n=planLevel();if(n!==L){LV.hist[n]=LV.hist[n]||[];up=true}}}
+  saveLV();renderLevel();return up}
+function markDone(f){const id=today(),d=S.days[id]||(S.days[id]={perc:{},prod:{}});d[f]=true;d.updated=Date.now();saveLocal();dirty.add(id);flush();renderStatus()}
+const sumC=(o,i)=>{let n=0;for(const k in o||{})n+=o[k][i];return n};
+const dayMode=m=>{const d=S.days[today()];return(d&&d[m])||{}};
+function renderStatus(){const d=S.days[today()]||{},np=sumC(dayMode('perc'),1),nr=sumC(dayMode('prod'),1),gp=+$('len').value,gr=+$('rlen').value;
+  const okP=d.doneP||np>=gp,okR=d.doneR||nr>=gr;const el=document.getElementById('tstat');
+  if(el)el.textContent=`Aujourd'hui : Oreille ${okP?'✓ terminée':np+' / '+gp}  ·  Production ${okR?'✓ terminée':nr+' / '+gr+' mots'}`}
+function stats(mode,days){const out={},lim=new Date();lim.setDate(lim.getDate()-days+1);const ls=lim.getFullYear()+'-'+String(lim.getMonth()+1).padStart(2,'0')+'-'+String(lim.getDate()).padStart(2,'0');
+  for(const id in S.days){if(id<ls)continue;const m=S.days[id][mode]||{};for(const k in m){const o=out[k]||(out[k]=[0,0]);o[0]+=m[k][0];o[1]+=m[k][1]}}return out}
+(async()=>{try{db=await claude.use('db')}catch(e){db=null}
+  if(!db){$('sync').textContent='Suivi enregistré sur cet appareil seulement.';return}
+  $('sync').textContent='Connexion au suivi en ligne…';const to=setTimeout(()=>{$('sync').textContent='Suivi en ligne injoignable pour l\'instant ; tes résultats restent sur cet appareil.'},10000);
+  db.collection('days').onSnapshot(q=>{if(!q.metadata.fromCache){clearTimeout(to);$('sync').textContent='Suivi synchronisé : Claude peut lire tes résultats pour vos points hebdomadaires.'}
+    const srv={};for(const doc of q.docs){const v=doc.data();srv[doc.id]=total(v);if(!S.days[doc.id]||total(v)>total(S.days[doc.id]))S.days[doc.id]=JSON.parse(JSON.stringify(v))}
+    for(const id in S.days)if(total(S.days[id])>(srv[id]||0))dirty.add(id);
+    saveLocal();if(dirty.size)flush();renderSuivi();renderStatus();
+    if(R.cur&&!R.over){R.i=prodDone();if(R.i>=R.n)endProd();else prodCount()}
+    if(!P.started)initOreille();else if(!P.over){P.i=percDone();percCount()}},e=>{clearTimeout(to);$('sync').textContent='Suivi en ligne indisponible ('+e.code+').'});
+  db.doc('meta/level').onSnapshot(s=>{if(!s.exists)return;const v=s.data();if((v.updated||0)>(LV.updated||0)){LV=JSON.parse(JSON.stringify(v));try{localStorage.setItem('tons-level',JSON.stringify(LV))}catch(e){}if(migLV())saveLV();renderLevel();if(!P.cur)renderGrid(level())}else if((v.d||0)<2)saveLV()},()=>{});
+  db.doc('meta/grammaire').onSnapshot(s=>{if(!s.exists)return;const v=s.data();if((v.updated||0)!==(GC.updated||0)){GC=Object.assign({cards:[],updated:0},JSON.parse(JSON.stringify(v)));try{localStorage.setItem(GK,JSON.stringify(GC))}catch(e){}renderGram()}},()=>{});
+  db.doc('meta/grammaire_rev').onSnapshot(s=>{if(!s.exists){if(Object.keys(GR.rev).length)saveGR();return}const v=s.data();
+    if((v.updated||0)>(GR.updated||0)){GR=Object.assign({rev:{},day:'',n:0,updated:0},JSON.parse(JSON.stringify(v)));try{localStorage.setItem(GRK,JSON.stringify(GR))}catch(e){}renderGram()}
+    else if((v.updated||0)<(GR.updated||0))saveGR()},()=>{});
+  db.doc('meta/voix').onSnapshot(s=>{if(!s.exists){if(VX.cur)saveVX();return}const v=s.data();
+    if((v.updated||0)>(VX.updated||0)){VX=Object.assign({cur:null,hist:[],updated:0},JSON.parse(JSON.stringify(v)));try{localStorage.setItem(VK,JSON.stringify(VX))}catch(e){}vxRender()}
+    else if((v.updated||0)<(VX.updated||0))saveVX()},()=>{});
+  db.doc('meta/jalons').onSnapshot(s=>{if(!s.exists){if(Object.keys(JL.done).length)saveJL();return}const v=s.data();
+    if((v.updated||0)>(JL.updated||0)){JL=Object.assign({done:{},updated:0},JSON.parse(JSON.stringify(v)));try{localStorage.setItem(JK,JSON.stringify(JL))}catch(e){}renderJalons()}
+    else if((v.updated||0)<(JL.updated||0))saveJL()},()=>{});
+  db.doc('meta/notes').onSnapshot(s=>{if(!s.exists){if((NT.items||[]).length)saveNT();return}const v=s.data();
+    if((v.updated||0)>(NT.updated||0)){NT=Object.assign({items:[],retest:[],updated:0},JSON.parse(JSON.stringify(v)));try{localStorage.setItem(NK,JSON.stringify(NT))}catch(e){}renderRem();if(R.cur&&!R.over)showRem(R.cur)}
+    else if((v.updated||0)<(NT.updated||0))saveNT()},()=>{});
+  db.doc('meta/immersion').onSnapshot(s=>{if(!s.exists){if(IM.videos.length)saveIM();return}const v=s.data();
+    if((v.updated||0)>(IM.updated||0)||(!IM.videos.length&&(v.videos||[]).length)){IM=Object.assign({videos:[],log:{},updated:0},JSON.parse(JSON.stringify(v)));try{localStorage.setItem(IMK,JSON.stringify(IM))}catch(e){}normalizeIM();renderTonight();renderVids()}
+    else if((v.updated||0)<(IM.updated||0))saveIM()},()=>{});
+  db.collection('checkins').onSnapshot(q=>{for(const doc of q.docs)S.checkins[doc.id]=JSON.parse(JSON.stringify(doc.data()));saveLocal();fillCheckin()},()=>{});
+})();
+
+/* ---------- voices ---------- */
+let sysV=[],tts=null,tw=false,allN=0,zhL='',userSet=false;const CV=['buttery','airy','glassy','rounded'];
+function loadV(){if(!('speechSynthesis'in window))return;const all=speechSynthesis.getVoices();allN=all.length;
+  const L=v=>(v.lang||'').replace(/_/g,'-').toLowerCase(),bad=/liaoning|shaanxi|dialect|canton|hong ?kong/i,
+    zh=all.filter(v=>/^(zh|cmn|zho)\b/.test(L(v))&&!/\b(hk|hkg|mo|yue)\b/.test(L(v))&&!bad.test(v.name)),
+    twv=zh.filter(v=>/\b(tw|twn|hant)\b/.test(L(v))),cn=zh.filter(v=>!twv.includes(v));
+  const main=cn.filter(v=>/\b(cn|chn)\b/.test(L(v)));sysV=main.length?main:cn.length?cn:twv;tw=!cn.length&&twv.length>0;zhL=[...new Set(zh.map(v=>v.lang))].join(', ');fillSrc()}
+/* The voice menu is filled after the voices load, so its saved choice is read here rather than with the other settings. */
+function savedSrc(){try{if(!localStorage.getItem('tons-tp-on')){localStorage.setItem('tons-tp-on','1');const o=JSON.parse(localStorage.getItem(PREF)||'{}');o.src='tp';localStorage.setItem(PREF,JSON.stringify(o));return 'tp'}return JSON.parse(localStorage.getItem(PREF)||'{}').src||''}catch(e){return ''}}
+function fillSrc(){const s=$('src'),cur=s.value,has='speechSynthesis'in window;
+  s.innerHTML=(sysV.length&&tts?`<option value="mix">Mélange · ${sysV.length+4} voix</option>`:'')+(sysV.length?`<option value="sys">Système · ${sysV.length} voix${tw?' (Taïwan)':''}</option>`:has?'<option value="sys">Système · voix par défaut (zh-CN)</option>':'')+(tts?'<option value="claude">Claude · 4 voix</option>':'')+'<option value="tp">Natives · 2 voix enregistrées</option>';
+  const sv=savedSrc();if(!userSet&&sv&&[...s.options].some(o=>o.value===sv))s.value=sv;else if(!userSet&&s.querySelector('option[value=mix]'))s.value='mix';else if([...s.options].some(o=>o.value===cur))s.value=cur;
+  $('vinfo').textContent=!has?'Synthèse vocale indisponible dans ce navigateur.':sysV.length?'':`Appareil : ${allN} voix · chinoises : ${zhL||'aucune listée'}`;tpSync();if(tpOn()){tpLoad();tpInfo()}}
+if('speechSynthesis'in window){loadV();speechSynthesis.onvoiceschanged=loadV;setTimeout(loadV,1000);setTimeout(loadV,3000)}
+$('src').addEventListener('change',()=>{userSet=true;savePrefs();tpSync();if(tpOn()){tpCtx();tpLoad();tpInfo()}else fillSrc()});
+(async()=>{try{tts=await claude.use('tts')}catch(e){tts=null}fillSrc()})();
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+let zhLang=true;
+function pickSrc(fixed){let src=$('src').value;if(src==='tp')src=sysV.length&&tts?'mix':tts?'claude':'sys';
+  return src==='mix'?(!tts?'sys':(fixed||!sysV.length)?'claude':Math.random()<sysV.length/(sysV.length+4)?'sys':'claude'):src}
+const canUse=v=>v==='claude'?!!tts:v==='sys'&&'speechSynthesis'in window;
+/* Plays one text with one source; resolves true once heard, false if that source failed. */
+function speakOne(text,fixed,src){
+  const rate=(fixed?0.85:0.8+Math.random()*0.25)*(+$('speed').value||1);
+  if(src==='claude'&&tts){const o={voice:fixed?CV[0]:rnd(CV),rate};if(zhLang)o.language='zh-CN';
+    ttsBusy=true;return tts.speak(text,o).then(()=>{ttsBusy=false;return true},e=>{ttsBusy=false;if(e&&e.code==='invalid_argument'&&zhLang){zhLang=false;return speakOne(text,fixed,'claude')}return false})}
+  if(src==='sys'&&'speechSynthesis'in window)return new Promise(res=>{let tm=0,st=0,done=false,started=false;const fin=ok=>{if(done)return;done=true;clearTimeout(tm);clearTimeout(st);res(ok)};
+    try{const u=new SpeechSynthesisUtterance(text);window._utt=u;const v=sysV.length?(fixed?sysV[0]:rnd(sysV)):null;if(v){u.lang=v.lang;try{u.voice=v}catch(e){}}else u.lang='zh-CN';u.rate=rate;u.pitch=fixed?1:0.9+Math.random()*0.2;
+    u.onstart=()=>{started=true};u.onend=()=>fin(true);u.onerror=()=>fin(false);
+    /* Android: a voice that has not started after 2 s is stuck; give up so the next try can play. */
+    /* A voice that is busy but slow to start gets 1.5 s more before being treated as stuck, so it is not cut and replayed. */
+    let ext=false;const chk=()=>{if(started)return;if(!ext&&speechSynthesis.speaking){ext=true;clearTimeout(tm);tm=setTimeout(()=>fin(true),4000);st=setTimeout(chk,1500);return}try{speechSynthesis.cancel()}catch(e){}fin(false)};
+    tm=setTimeout(()=>fin(true),4000);st=setTimeout(chk,2000);
+    speechSynthesis.speak(u)}catch(e){fin(false)}});
+  return Promise.resolve(false)}
+/* One sequence at a time: a new sound cancels whatever was playing, and an old sequence never continues. */
+let SEQ=0,ttsBusy=false;
+/* Stops only what is really playing (cancelling an idle engine can swallow the next sound on Android); returns true if it stopped something. */
+function stopAll(){let was=false;if(TP.node){try{TP.node.stop()}catch(e){}TP.node=null;was=true}try{if('speechSynthesis'in window&&(speechSynthesis.speaking||speechSynthesis.pending)){speechSynthesis.cancel();was=true}}catch(e){}try{if(ttsBusy&&tts&&tts.stop){tts.stop();ttsBusy=false;was=true}}catch(e){}return was}
+/* After a stop, wait 300 ms so the next sound starts cleanly. Each sound: its voice, then a retry (system voice), then the other voice.
+   Returns the voice that played the last sound ('sys' or 'claude'), or false. */
+async function playSeq(steps){const my=++SEQ;await new Promise(r=>setTimeout(r,stopAll()?300:100));let used=false;
+  /* Several sounds in a row: number them in the feedback line (1/3, 2/3…) so it is clear how many are coming. */
+  const tot=steps.filter(s=>s.text&&!s.nonum).length;let num=0;
+  for(const s of steps){if(my!==SEQ)return false;if(s.before)s.before();if(s.text&&!s.nonum&&tot>1){num++;$('fb').textContent=num+'/'+tot+' · '+$('fb').textContent}if(s.pause){await new Promise(r=>setTimeout(r,s.pause));continue}
+    let txt=s.text;if(txt&&txt.startsWith('nw:')){const q=txt.split(':');txt=q[2];if(nwReady()){const ok=await playNW(+q[1],q[3]==='m');if(my!==SEQ)return false;if(ok){used=q[3]==='m'?'nwm':'nw';continue}}}
+    if(txt&&txt.startsWith('tp:')){const q=txt.split(':');txt=q[2];if(tpOn()||s.nat){const ok=await playTP(q[1],{half:q[3]==='h'});if(my!==SEQ)return false;if(ok){used='tp';continue}}}
+    if(txt&&!s.syn&&(s.nat?tpWordAny(txt):tpWord(txt))){const ok=await playWord(txt);if(my!==SEQ)return false;if(ok){used='tpw';continue}}
+    const v0=pickSrc(s.fixed),tries=(v0==='sys'?['sys','sys','claude']:[v0,'sys']).filter(canUse);let ok=false;
+    for(let j=0;j<tries.length&&!ok;j++){if(j){stopAll();await new Promise(r=>setTimeout(r,300));if(my!==SEQ)return false}
+      ok=await speakOne(txt,s.fixed,tries[j]);if(my!==SEQ)return false;if(ok)used=tries[j]}}
+  return used}
+const speak=(text,fixed)=>playSeq([{text,fixed}]);
+
+/* ---------- adaptive pick ---------- */
+function pick(mode,keys,last,lvl){const st=stats(mode,14),cf=mode==='perc'?confStats(14):{};
+  const acc=key=>{const s=st[key]||[0,0];return(s[0]+2)/(s[1]+4)};
+  const w=keys.map(k=>{if(lvl===1)return(0.6+3*(1-acc((L1M.m==='duel'?'e':'a')+k[0])))*(k[0]==='3'?4/3:1);/* tone 3 has 3 pairs (no 3-3), the others 4: same share */if(lvl===2)return 0.6+3*(1-acc('b'+k[1]));
+    let x=0.6+3*(1-acc(k));if(mode==='perc'){let c=0;for(const q in cf)if(q.startsWith(k+'>'))c+=cf[q];x+=Math.min(2,0.4*c)}return x});
+  let r=Math.random()*w.reduce((a,b)=>a+b,0),k=keys[0];for(let i=0;i<keys.length;i++){r-=w[i];if(r<=0){k=keys[i];break}}
+  const L0=WORDS[k],LN=mode==='prod'&&TP.widx?L0.filter(w=>TP.widx.off[w.h]):[],L=LN.length?LN:L0;
+  let it;do{it=rnd(L)}while(last&&it.h===last.h&&L.length>1);return it}
+
+/* ---------- perception ---------- */
+/* Same rule as Production: the day's answers count toward the goal; a bonus series counts from where it starts. */
+let P={i:0,n:40,cur:null,done:false,first:'',snap:{},bonus:false,over:false,started:false};
+const percDone=()=>sumC(dayMode('perc'),1)-sumC(P.snap,1);
+function percCount(){const lbl=P.bonus?' · série bonus':' aujourd\'hui';$('pcount').textContent=P.over?'':`${Math.min(P.i,P.n)} / ${P.n} items${lbl}`;$('pbar').style.width=Math.min(100,100*P.i/P.n)+'%'}
+function gridHTML(cls){let h='<div></div>'+[1,2,3,4,'N'].map(x=>`<div class="h">${x}</div>`).join('');
+  for(const a of[1,2,3,4]){h+=`<div class="h">${a}</div>`;for(const b of[1,2,3,4,0]){const k=''+a+b;h+=k==='33'?'<button class="cell" disabled>= 2-3</button>':`<button class="cell" data-k="${k}">${lab(k)}</button>`}}return h}
+let gridL=-1;
+const TD={1:'plat, haut →',2:'monte ↗',3:'bas, au fond ↘',4:'chute ↘'};
+/* Tone 3 is recognised by its low pitch; the final rise is often weak or absent, so the buttons say so. */
+const TDX=t=>t==='3'?'<span style="display:block;font-weight:400;font-size:12px;opacity:.8;margin-top:2px">remonte parfois</span>':'';
+function renderGrid(L,pair){const g=$('agrid');gridL=L;if(L===3){g.style.gridTemplateColumns='';g.innerHTML=gridHTML();return}
+  if(L===4)pair='1234';
+  if(L===0||L===4){g.style.gridTemplateColumns=`repeat(${L===4?4:2},minmax(0,1fr))`;g.innerHTML=pair?[...pair].map(t=>`<button class="cell" data-k="${t}" style="min-height:84px;font-size:20px;padding:8px 4px">Ton ${t}<small style="display:block;font-size:14px;margin-top:4px">${TD[t]}${TDX(t)}</small></button>`).join(''):'';return}
+  if(L===1&&pair){gridL=-1;g.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';g.innerHTML=[...pair].map(t=>`<button class="cell" data-k="${t}" style="min-height:84px;font-size:20px;padding:8px 4px">Ton ${t}<small style="display:block;font-size:14px;margin-top:4px">${TD[t]}${TDX(t)}</small></button>`).join('');return}
+  const t=L===1?['1','2','3','4']:['1','2','3','4','0'];g.style.gridTemplateColumns=`repeat(${t.length},minmax(0,1fr))`;
+  g.innerHTML=t.map(x=>`<button class="cell" data-k="${x}" style="min-height:64px;font-size:19px">${x==='0'?'Neutre':'Ton '+x}</button>`).join('')}
+/* Duels: pick the tone pair from the learner's own confusions (14 days, all levels), weighted up while duels on it still fail. */
+const DP=['12','13','14','23','24','34'];
+/* Confusions counted per tone pair, both directions, all exercises with a single tone (s, a, b, d). */
+function pairConf(cf){const c={};for(const p of DP)c[p]=0;for(const q in cf){const m=/^[sabde]([1-4])>[sabde]([1-4])$/.exec(q);if(m&&m[1]!==m[2])c[[m[1],m[2]].sort().join('')]+=cf[q]}return c}
+function duelPair(){const cf=confStats(14),st=stats('perc',14);
+  const cnt=pairConf(cf),tot=DP.reduce((a,p)=>a+cnt[p],0)||1;
+  const w=DP.map(p=>{const s=st['d'+p]||[0,0],err=(s[1]-s[0]+1)/(s[1]+2);return(0.15+cnt[p]/tot)*(0.3+2*err)});
+  let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<DP.length;i++){r-=w[i];if(r<=0)return DP[i]}return DP[DP.length-1]}
+function duelItem(last){const cs=CS,p=duelP||duelPair(),n=cs[1].length;let i;do{i=Math.floor(Math.random()*n)}while(last&&last.set===i&&last.cs===cs&&n>1);
+  const t=Math.random()<0.5?p[0]:p[1],o=t===p[0]?p[1]:p[0],a=cs[t][i],b=cs[o][i];
+  return{h:a.h,py:a.p,s:a.s,k:t,t,o,pair:p,set:i,cs,alt:b,gl:`l'autre ton : ${b.h} ${b.p}`}}
+/* Level 0+: one syllable, 4 choices; weakest tones (and most confused) come back more often. */
+function quadItem(last){const cs=CS,st=stats('perc',14),cf=confStats(14),n=cs[1].length;
+  const w=['1','2','3','4'].map(t=>{const s=st['s'+t]||[0,0];let c=0;for(const q in cf)if(q.startsWith('s'+t+'>'))c+=cf[q];return 0.6+3*(1-(s[0]+2)/(s[1]+4))+Math.min(2,0.4*c)});
+  let r=Math.random()*w.reduce((a,b)=>a+b,0),t='4';for(let j=0;j<4;j++){r-=w[j];if(r<=0){t=''+(j+1);break}}
+  let i;do{i=Math.floor(Math.random()*n)}while(last&&last.set===i&&last.cs===cs&&n>1);const a=cs[t][i];
+  return{h:a.h,py:a.p,s:a.s,k:t,t,set:i,cs,quad:true,gl:'les 4 tons : '+[1,2,3,4].map(x=>cs[x][i].h+' '+cs[x][i].p).join(' · ')}}
+function expected(){return P.lvl===0||P.lvl===4?P.cur.t:P.lvl===3?P.cur.k:P.lvl===1?P.cur.k[0]:P.cur.k[1]}
+function newItem(){const L=level();P.lvl=L;tpSync();P.tpSpk=tpOn()?tpSpk():null;
+  if(L===0){P.cur=duelItem(P.cur&&P.cur.pair?P.cur:null);renderGrid(0,P.cur.pair)}
+  else if(L===4){P.cur=quadItem(P.cur&&P.cur.quad?P.cur:null);if(gridL!==4)renderGrid(4)}
+  else if(L===1){if(!TP.nw)nwLoad();const duel=l1Mode()==='duel',k=pick('perc',PKEYS.filter(k=>k[1]!=='0'),P.cur,L).k;P.cur=(nwReady()&&nwItem(k))||randItem(k);
+    if(duel){const t=P.cur.k[0],r=l1Rival(t);P.cur.duo=[t,r].sort().join('');renderGrid(1,P.cur.duo)}else if(gridL!==L||document.querySelectorAll('#agrid .cell').length!==4)renderGrid(L)}
+  else{if(gridL!==L)renderGrid(L);P.cur=pick('perc',PKEYS,P.cur,L);const wm=$('wmode').value;if(P.cur.k[1]!=='0'&&(wm==='rand'||(wm==='mix'&&Math.random()<0.85)))P.cur=randItem(P.cur.k)}
+  P.done=false;P.first='';$('pw').textContent='？';$('ppy').innerHTML='&nbsp;';$('pgl').innerHTML='&nbsp;';$('pfig').innerHTML='';$('cmp').textContent=L===0?'Comparer les deux tons':'Comparer avec ma réponse';$('cmp').dataset.all='';
+  $('fb').style.color='';$('fb').textContent=`Item ${P.i+1} / ${P.n}${P.bonus?' · série bonus':''}${L===0?` · ton ${P.cur.pair[0]} ou ton ${P.cur.pair[1]} ?`:L===4?' · quel ton ?':L===1?(P.cur.duo?` · 1re syllabe : ton ${P.cur.duo[0]} ou ton ${P.cur.duo[1]} ?`:' · ton de la 1re syllabe ?'):L===2?' · ton de la 2e syllabe ?':''}`;percCount();$('cmp').hidden=$('next').hidden=true;document.querySelectorAll('#agrid .cell[data-k]').forEach(c=>{c.className='cell';c.disabled=false});P.voice=null;P.t0=0;cancelAdv();lockPlay(onceMode());hearCur()}
+function answer(k){if(P.done||!P.cur||P.over)return;P.done=true;lockPlay(false);const L=P.lvl,exp=expected(),ok=k===exp;
+  if(L===0){record('perc','d'+P.cur.pair,ok);if(!ok)recordConf('d'+exp,'d'+k)}
+  else if(L===4){record('perc','s'+exp,ok);if(!ok)recordConf('s'+exp,'s'+k)}
+  else{const pre=L===1?(P.cur.duo?'e':'a'):L===2?'b':'',key=pre+exp;record('perc',key,ok);if(!ok)recordConf(key,pre+k)}
+  if(P.voice)recordVoice(P.voice,ok);
+  const rt=P.t0?Math.max(0,performance.now()-P.t0):0;if(ok&&P.t0&&rt<=15000){const rk=L===0?'d'+P.cur.pair:L===4?'s'+exp:(L===1?'a':L===2?'b':'')+exp;recordRT(rk,rt);(P.rts=P.rts||[]).push(rt)}
+  P.i=percDone();const up=lvPush(L,ok);
+  document.querySelectorAll('#agrid .cell[data-k]').forEach(c=>{c.disabled=true;if(c.dataset.k===exp)c.classList.add('ok');else if(c.dataset.k===k)c.classList.add('bad')});
+  const tn=t=>t==='0'?'neutre':'ton '+t;
+  $('fb').textContent=(ok?'Juste ✓':L===0||L===4?`Non : c'était le ton ${exp} (${TD[exp]})`:L===3?`Non : c'était ${lab(P.cur.k)}`:`Non : ${L===1?'1re':'2e'} syllabe = ${tn(exp)} (paire ${lab(P.cur.k)})`)+(up?` · Bravo, niveau ${LVD[LV.cur]} débloqué à partir du prochain item !`:'');$('fb').style.color=ok?'var(--ok)':'var(--bad)';
+  $('pw').textContent=P.cur.h;$('ppy').textContent=P.cur.py;$('pgl').textContent=P.cur.gl;drawFig($('pfig'),P.cur.k);
+  percCount();P.chosen=k;$('cmp').hidden=ok&&L!==0&&L!==4;if(L===4&&ok){$('cmp').textContent='Écouter les 4 tons';$('cmp').dataset.all='1'}$('next').hidden=false;
+  if(P.i>=P.n){if(!P.bonus)markDone('doneP');$('next').innerHTML=NX('Terminer ✓')}$('next').focus();
+  if(autoMode()){const it=P.cur;if(!ok&&!$('cmp').hidden)P.adv=setTimeout(()=>{P.adv=0;if(P.cur===it&&P.done&&!P.over&&autoMode())$('cmp').click()},500);
+    else if(ok&&P.i<P.n){$('fb').textContent+=' · mot suivant…';P.adv=setTimeout(()=>{P.adv=0;if(P.cur===it&&P.done&&!P.over)newItem()},up?2500:1000)}}}
+function endSeries(){cancelAdv();P.over=true;P.cur=null;const wasDuel=duelP;duelP=null;renderLevel();stopAll();lockPlay(false);const cur=dayMode('perc'),miss={};let tot=0,ok=0;
+  for(const k in cur){const s=P.snap[k]||[0,0],t=cur[k][1]-s[1],o=cur[k][0]-s[0];tot+=t;ok+=o;if(t-o>0)miss[k]=t-o}
+  const worst=Object.entries(miss).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>`${labK(k)} (${n})`).join(', ');
+  const cf=(S.days[today()]||{}).conf||{},pc=pairConf(cf),top=DP.reduce((a,p)=>pc[p]>pc[a]?p:a,DP[0]),tp=pc[top]>=3?top:(wasDuel||null),conf=Object.entries(cf).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c,n])=>`${labC(c)} (${n})`).join(' ; ');
+  $('ostage').hidden=true;$('psum').hidden=false;$('pbar').style.width='100%';percCount();
+  $('psum').innerHTML=`<b>${P.bonus?'Série bonus terminée':'Séance du jour terminée'} ✓ : ${ok} / ${tot} justes (${tot?Math.round(100*ok/tot):0} %).</b> ${worst?'À travailler : '+esc(worst)+'.':'Aucune erreur !'}${conf?'<br><span class="small">Confusions du jour : '+esc(conf)+'</span>':''}${P.rts&&P.rts.length?'<br><span class="small">Temps de réponse médian (réponses justes) : '+fmtS(med(P.rts))+'</span>':''}<div class="row" style="margin-bottom:0"><button class="btn" id="pagain">Série bonus (facultatif)</button>${tp?`<button class="btn" id="pduel">Duels ciblés ${tp[0]} ↔ ${tp[1]} (20)</button>`:''}</div>`;
+  $('pagain').onclick=()=>startSeries(true);if(tp)$('pduel').onclick=()=>startSeries(true,tp);renderStatus();renderGram()}
+function startSeries(bonus,duel){P.bonus=!!bonus;duelP=duel||null;renderLevel();P.rts=[];P.snap=bonus?JSON.parse(JSON.stringify(dayMode('perc'))):{};P.n=duel?20:+$('len').value;P.i=percDone();P.over=false;P.cur=null;P.started=true;
+  $('psum').hidden=true;$('gram').hidden=true;$('ostage').hidden=false;$('next').innerHTML=NX('Suivant');if(P.i>=P.n){endSeries();return}newItem()}
+function initOreille(){if(P.started)return;P.n=+$('len').value;P.snap={};P.i=percDone();if(P.i>=P.n){endSeries();return}
+  P.over=false;$('psum').hidden=true;$('ostage').hidden=false;percCount();$('fb').textContent=P.i?`Déjà ${P.i} items aujourd'hui : appuie sur Écouter pour continuer.`:'Appuie sur Écouter pour lancer la série.'}
+/* « 1 seule fois »: Listen is locked from the automatic play until the answer, unless that play failed. */
+const onceMode=()=>$('once').value==='1';
+const NX=t=>`${t} <span class="kbd">(Entrée)</span>`;
+function lockPlay(b){const p=$('play');p.disabled=b;p.innerHTML=b?'▶ Réécoute après ta réponse':'▶ Écouter <span class="small kbd" style="color:inherit">(espace)</span>'}
+/* « Suite automatique »: a wrong answer plays the comparison by itself; a right one moves on after a short pause.
+   Any tap (Listen, Compare, Next, a tab, a setting) cancels the pending move. */
+const autoMode=()=>$('auto').value==='1';
+function cancelAdv(){if(P.adv){clearTimeout(P.adv);P.adv=0;if(P.done&&!P.over)$('fb').textContent=$('fb').textContent.replace(' · mot suivant…','')}}
+/* Response time: from the end of the first play of the word to the answer, right answers only, 15 s at most. */
+const med=a=>{if(!a||!a.length)return null;const q=[...a].sort((x,y)=>x-y),m=q.length>>1;return q.length%2?q[m]:(q[m-1]+q[m])/2};
+const fmtS=ms=>ms==null?'–':(ms/1000).toFixed(1).replace('.',',')+' s';
+function recordRT(key,ms){const id=today(),d=S.days[id]||(S.days[id]={perc:{},prod:{}});d.rt=d.rt||{};const a=d.rt[key]||(d.rt[key]=[]);if(a.length<300)a.push(Math.round(ms));saveLocal();dirty.add(id)}
+function rtStats(days){const out={},lim=new Date();lim.setDate(lim.getDate()-days+1);const ls=lim.getFullYear()+'-'+String(lim.getMonth()+1).padStart(2,'0')+'-'+String(lim.getDate()).padStart(2,'0');
+  for(const id in S.days){if(id<ls)continue;const r=S.days[id].rt||{};for(const k in r)(out[k]=out[k]||[]).push(...r[k])}return out}
+/* The question itself never uses the native word voice: only real words have one, so it would tell them apart from the trap syllables. */
+function hearCur(){const it=P.cur;if(!it||P.busy===it)return;P.busy=it;const bt=setTimeout(()=>{if(P.busy===it)P.busy=null},6000);playSeq(it.tp?sayOf(it,{}):[{text:it.s||it.h,syn:true}]).finally(()=>{clearTimeout(bt);if(P.busy===it)P.busy=null}).then(v=>{if(P.cur!==it||P.done)return;if(v){P.voice=v;if(!P.t0)P.t0=performance.now()}else lockPlay(false)})}
+$('play').onclick=()=>{cancelAdv();if(P.over)return;if(!P.cur)startSeries(false);else hearCur()};
+$('once').addEventListener('change',()=>{savePrefs();if(!onceMode())lockPlay(false)});
+$('auto').addEventListener('change',()=>{savePrefs();if(!autoMode())cancelAdv()});
+$('next').onclick=()=>{cancelAdv();if(P.over)return;if(P.i>=P.n){endSeries();return}newItem()};
+function showItem(it,k,label){$('fb').textContent=label;$('pw').textContent=it.h;$('ppy').textContent=it.py;$('pgl').textContent=it.gl;drawFig($('pfig'),k)}
+$('cmp').onclick=async()=>{cancelAdv();if(!P.cur||!P.chosen)return;
+  if(P.lvl===4){const cur=P.cur,i=cur.set,cs=cur.cs||CHARS,sx=t=>cs[t][i].s||cs[t][i].h,it=t=>({h:cs[t][i].h,py:cs[t][i].p,gl:`ton ${t} : ${TD[t]}`}),show=(t,l)=>()=>showItem(it(t),t,l);$('cmp').disabled=true;$('fb').style.color='';
+    const steps=$('cmp').dataset.all?[1,2,3,4].flatMap((t,j)=>[...(j?[{pause:600}]:[]),{before:show(''+t,`Ton ${t}`),text:sx(t),fixed:true}])
+      :[{before:show(cur.t,`Le bon : ton ${cur.t}`),text:sx(cur.t),fixed:true},{pause:700},{before:show(P.chosen,`Ta réponse : ton ${P.chosen}`),text:sx(P.chosen),fixed:true},{pause:700},{before:show(cur.t,`Le bon : ton ${cur.t}`),text:sx(cur.t),fixed:true}];
+    await playSeq(steps);$('cmp').disabled=false;if(P.cur!==cur)return;showItem(cur,cur.t,`Le bon : ton ${cur.t} (${TD[cur.t]})`);return}
+  if(P.lvl===0){const cur=P.cur,o={h:cur.alt.h,py:cur.alt.p,gl:`ton ${cur.o} : ${TD[cur.o]}`},c={h:cur.h,py:cur.py,gl:`ton ${cur.t} : ${TD[cur.t]}`};$('cmp').disabled=true;$('fb').style.color='';
+    const A=()=>showItem(c,cur.t,`Le bon : ton ${cur.t}`),B=()=>showItem(o,cur.o,`L'autre : ton ${cur.o}`);
+    await playSeq([{before:A,text:cur.s||cur.h,fixed:true},{pause:700},{before:B,text:cur.alt.s||o.h,fixed:true},{pause:700},{before:A,text:cur.s||cur.h,fixed:true}]);
+    $('cmp').disabled=false;if(P.cur!==cur)return;A();$('pgl').textContent=cur.gl;$('fb').textContent=`Ton ${cur.t} ${cur.h} · ton ${cur.o} ${o.h} : même syllabe, seule la mélodie change`;$('cmp').disabled=false;return}
+  const cur=P.cur,L=P.lvl,ch=L===3?P.chosen:L===1?P.chosen+cur.k[1]:cur.k[0]+P.chosen,tw=cur.rand?randTwin(cur,ch):cur.nw&&nwReady()?nwItem(ch):null;if(tw&&tw.nw){tw.s=tw.s.replace(/:m$/,'')+(cur.nm?':m':'');tw.nm=cur.nm}if(!tw&&!WORDS[ch])return;
+  const w=tw||rnd(WORDS[ch]);$('cmp').disabled=true;$('fb').style.color='';
+  const A=()=>showItem(cur,cur.k,`Le bon : ${lab(cur.k)}`),B=()=>showItem(w,ch,tw&&tw.nw?`Ta réponse : ${lab(ch)}, sur un autre mot natif`:tw?`Ta réponse : ${lab(ch)}, mêmes syllabes`:L===3?`Ta réponse ${lab(ch)}, sur un autre mot`:`Avec ta réponse : ${lab(ch)}, sur un autre mot`);
+  await playSeq([...sayOf(cur,{before:A,fixed:true}),{pause:700},...sayOf(w,{before:B,fixed:true}),{pause:700},...sayOf(cur,{before:A,fixed:true})]);
+  $('cmp').disabled=false;if(P.cur!==cur)return;/* moved on to another word meanwhile: leave its ？ alone */A();$('fb').textContent=tw&&tw.nw?`Le bon : ${lab(cur.k)} ${cur.h} · ta réponse : ${lab(ch)} (ex. ${w.h}), même voix native`:tw?`Le bon : ${lab(cur.k)} ${cur.h} · ta réponse : ${lab(ch)} ${w.h} : mêmes syllabes, seule la mélodie change`:`Le bon : ${lab(cur.k)} · ta réponse : ${lab(ch)} (ex. ${w.h})`;$('cmp').disabled=false};
+/* Once the comparison has played (by itself in automatic mode, or by a tap), the button says it will replay it. */
+$('cmp').addEventListener('click',()=>{if(P.cur&&P.chosen)$('cmp').textContent=$('cmp').dataset.all?'↻ Réécouter les 4 tons':'↻ Réécouter la comparaison'});
+$('agrid').onclick=e=>{const c=e.target.closest('.cell[data-k]');if(c)answer(c.dataset.k)};
+$('lvl').addEventListener('change',()=>{cancelAdv();savePrefs();renderLevel();if(P.cur&&!P.done&&!P.over)newItem();else if(!P.cur)renderGrid(level())});
+renderGrid(level());renderLevel();
+$('len').onchange=()=>{savePrefs();renderStatus();const n=+$('len').value;
+  if(!P.started){P.started=false;initOreille();return}
+  if(P.over&&!P.bonus){if(n>P.i)startSeries(false);return}
+  P.n=n;if(P.over)return;percCount();if(P.i>=P.n&&P.done){if(!P.bonus)markDone('doneP');$('next').innerHTML=NX('Terminer ✓')}};
+
+/* ---------- production ---------- */
+/* The day's words count toward the goal, even across reloads; a bonus session counts from where it starts. */
+let R={cur:null,mode:'mem',heard:false,i:0,n:20,snap:{},bonus:false,over:false};
+const prodDone=()=>sumC(dayMode('prod'),1)-sumC(R.snap,1);
+function prodCount(){$('rcount').textContent=R.over?'':`Mot ${Math.min(R.i+1,R.n)} / ${R.n}${R.bonus?' · séance bonus':' aujourd\'hui'}`;$('rbar').style.width=Math.min(100,100*R.i/R.n)+'%'}
+/* Mirror list: the words graded this day, kept on this device so a reload keeps them. */
+const MLK='tons-mlog';let MLOG={day:'',items:[]};
+try{const m=JSON.parse(localStorage.getItem(MLK)||'null');if(m&&m.day===today())MLOG=m}catch(e){}
+function mlogPush(c,ok){if(MLOG.day!==today())MLOG={day:today(),items:[]};MLOG.items.push({h:c.h,py:c.py,k:c.k,ok:!!ok});try{localStorage.setItem(MLK,JSON.stringify(MLOG))}catch(e){}}
+function mirrorList(from){const it=MLOG.day===today()?MLOG.items.slice(from||0):[],seen=new Set(),bad=[],good=[];
+  for(let i=it.length-1;i>=0;i--){const x=it[i];if(seen.has(x.h))continue;seen.add(x.h);(x.ok?good:bad).push(x)}
+  const sh=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+  if(!it.length&&!from){/* graded before this list existed, or on another device: use today's pairs instead */
+    const d=dayMode('prod'),wd=k=>{const L=WORDS[k]||[];return L[Math.floor(Math.random()*L.length)]};const ks=Object.keys(d).filter(k=>WORDS[k]);
+    const mk=ks.filter(k=>d[k][1]>d[k][0]).sort((a,b)=>(d[b][1]-d[b][0])-(d[a][1]-d[a][0])),gk=sh(ks.filter(k=>d[k][0]>=d[k][1]));
+    const o=mk.slice(0,3).map(k=>({...wd(k),why:'paire ratée aujourd\'hui'}));for(const k of gk){if(o.length>=(mk.length?4:3))break;o.push({...wd(k),why:'paire crue juste : vérifie'})}return o.filter(x=>x.h)}
+  const out=bad.slice(0,3).map(x=>({...x,why:'à revoir'}));for(const x of sh(good)){if(out.length>=(bad.length?4:3))break;out.push({...x,why:'cru juste : vérifie'})}return out}
+const MT_PLAY='https://play.google.com/store/apps/details?id=com.ruiyu.mandatone';
+function mirrorHTML(from){const L=mirrorList(from);if(!L.length)return'';
+  return`<div class="mir"><b>À vérifier au miroir (2 min)</b><div class="small">Dans MandaTone › onglet Coach › « Pratiquer une phrase » (en bas), colle chaque mot. <b>Dis-le d'abord à froid, sans écouter le modèle</b> : ce score-là compte. Raté ? Écoute le modèle, attends 3 à 5 s, redis-le une fois. Demain, refais-le à froid depuis le Carnet de phrases.</div>
+  <ul>${L.map(x=>`<li><span class="mz">${esc(x.h)}</span><span>${esc(x.py)}</span><span class="small">${esc(x.why)}</span><button class="btn sm" data-copy="${esc(x.h)}">Copier</button></li>`).join('')}</ul>
+  <div class="row" style="margin-bottom:0"><a class="btn pri" href="${MT_PLAY}" target="_blank" rel="noopener">Ouvrir MandaTone</a><span class="small">s'ouvre dans le Play Store : touche « Ouvrir »</span></div><div class="small" id="mcopied" aria-live="polite"></div></div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;const t=b.dataset.copy;let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(er){try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(er2){}}
+  const bx=b.closest('#rem,.mir'),m=bx&&bx.querySelector('[aria-live]');if(m)m.textContent=ok?`« ${t} » copié : colle-le dans MandaTone.`:'Copie bloquée ici : appuie longuement sur le mot pour le copier.';if(ok){b.textContent='Copié ✓'}});
+/* ---------- grammar recall: cards in meta/grammaire (written by Claude), review state in meta/grammaire_rev (written here) ---------- */
+const GK='tons-gram',GRK='tons-gramrev',GMAX=3,GINT=[3,7,21,60];
+let GC={cards:[],updated:0},GR={rev:{},day:'',n:0,updated:0},gTmr=null;
+try{const r=localStorage.getItem(GK);if(r)GC=Object.assign(GC,JSON.parse(r))}catch(e){}
+try{const r=localStorage.getItem(GRK);if(r)GR=Object.assign(GR,JSON.parse(r))}catch(e){}
+function saveGR(){GR.updated=Date.now();try{localStorage.setItem(GRK,JSON.stringify(GR))}catch(e){}
+  if(db){clearTimeout(gTmr);gTmr=setTimeout(()=>{const b=JSON.parse(JSON.stringify(GR));chain=chain.then(()=>db.doc('meta/grammaire_rev').set(b)).catch(()=>{})},800)}}
+function addDays(d,n){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function gDue(){const td=today();return(GC.cards||[]).filter(c=>c&&c.id&&c.zh&&((GR.rev[c.id]||{}).due||'0000')<=td).sort((a,b)=>((GR.rev[a.id]||{}).due||'9999').localeCompare((GR.rev[b.id]||{}).due||'9999')||(a.added||'').localeCompare(b.added||''))}/* reviews first (oldest due), then new cards */
+let gShown=null;
+function renderGram(){const el=$('gram');if(!el)return;renderGlist();if($('psum').hidden||!(GC.cards||[]).length){el.hidden=true;return}
+  const td=today();if(GR.day!==td){GR.day=td;GR.n=0}
+  el.hidden=false;const due=gDue();
+  if(GR.n>=GMAX||!due.length){el.innerHTML=`<h3>Rappel du jour ✓</h3><p class="small" style="margin:0">${GR.n?`${GR.n} point${GR.n>1?'s':''} revu${GR.n>1?'s':''} aujourd'hui.`:'Rien à revoir aujourd\'hui.'} À demain.</p>`;return}
+  const c=due[0];
+  el.innerHTML=`<h3>Rappel du jour · ${GR.n+1} / ${Math.min(GMAX,GR.n+due.length)}</h3><div class="gcard"><div class="small">Dis-le dans ta tête :</div><div class="fr">${esc(c.fr)}</div>
+    <div id="gback" ${gShown===c.id?'':'hidden'}><div class="zh" lang="zh-CN">${esc(c.zh)} <button class="btn" id="gsay" aria-label="Écouter" style="padding:6px 12px;font-size:16px">▶</button></div><div class="small">${esc(c.py||'')}</div><div class="why">${esc(c.why||'')}</div>
+    <div class="row" style="margin-bottom:0"><button class="btn pri" id="gok">Je savais</button><button class="btn" id="gko">À revoir</button></div></div>
+    ${gShown===c.id?'':'<div class="row" style="margin-bottom:0"><button class="btn pri" id="gshow">Voir la réponse</button></div>'}</div>`;
+  if($('gshow'))$('gshow').onclick=()=>{gShown=c.id;renderGram();playSeq([{text:c.zh,fixed:true}])};
+  if($('gsay'))$('gsay').onclick=()=>playSeq([{text:c.zh,fixed:true}]);
+  const grade=ok=>{const r=GR.rev[c.id]||{step:0};if(ok){r.due=addDays(td,GINT[Math.min(r.step,GINT.length-1)]);r.step=(r.step||0)+1}else{r.step=0;r.due=addDays(td,1)}r.last=td;r.ok=(r.ok||0)+(ok?1:0);r.ko=(r.ko||0)+(ok?0:1);GR.rev[c.id]=r;GR.n++;GR.hist=GR.hist||{};const gh=GR.hist[td]||(GR.hist[td]=[0,0]);gh[0]+=ok?1:0;gh[1]++;gShown=null;saveGR();renderGram()};
+  if($('gok')){$('gok').onclick=()=>grade(true);$('gko').onclick=()=>grade(false)}}
+function renderGlist(){const ul=$('glist');if(!ul)return;const cs=(GC.cards||[]).filter(c=>c&&c.zh);
+  ul.innerHTML=cs.length?cs.map(c=>{const r=GR.rev[c.id];return`<li><div>${esc(c.fr)}</div><div style="font-size:20px;font-weight:600" lang="zh-CN">${esc(c.zh)}</div><div class="small">${esc(c.py||'')}</div><div class="small" style="margin-top:4px">${esc(c.why||'')}${r&&r.due?` · prochain rappel le ${frDate(r.due)}`:' · pas encore revu'}</div></li>`}).join(''):'<li class="small">Rien pour l\'instant.</li>'}
+
+/* ---------- milestones (meta/jalons): ear lines are computed from the last 7 days, the others are ticked by hand ---------- */
+const JALONS=[
+ {id:'j1',date:'2027-01-15',from:'2026-12-03',t:'Bases des tons',items:[{id:'s75',auto:{re:/^s[1-4]$/,min:0.75,n:100,lab:'Oreille · syllabe seule ≥ 75 % sur 7 jours'}},{id:'c10',t:'10 min d\'échange guidé en chinois à chaque cours',d:'3 cours d\'affilée avec au moins 10 min d\'échange en chinois.'},{id:'pres',t:'Te présenter (nom, travail, pourquoi le chinois) sans lire',d:'1 min devant ta prof, sans lire et sans blanc de plus de 3 s, sur 2 cours différents.'}]},
+ {id:'j2',date:'2027-04-30',after:'j1.s75',t:'Premières conversations',items:[{id:'a70',auto:{re:/^a[1-4]$/,min:0.70,n:100,lab:'Oreille · 1re syllabe (niveau 1) ≥ 70 % sur 7 jours'}},{id:'b70',auto:{re:/^b[1-4]$/,min:0.70,n:100,lab:'Oreille · 2e syllabe (niveau 2) ≥ 70 % sur 7 jours'}},{id:'pr85',auto:{re:/^[1-4][0-4]$/,f:'prod',from:'2026-12-23',min:0.85,n:100,lab:'Production · paires réussies du premier coup ≥ 85 % sur 7 jours (imitation retardée, 8 s)'}},{id:'c5',t:'Parler 5 min de toi sans blocage',d:'5 min en cours sur toi (travail, loisirs, journée) avec 2 passages au français au plus, sur 2 cours d\'affilée.'},{id:'tandem',t:'Un partenaire d\'échange en plus du cours',d:'3 échanges d\'au moins 20 min avec le même partenaire.'},{id:'vdeb',t:'Une vidéo débutant comprise sans sous-titres',d:'Une vidéo débutant de 5 min ou plus, vue une fois sans sous-titres, que tu peux résumer en 3 phrases.'}]},
+ {id:'j3',date:'2027-12-31',after:'j2.b70',t:'Conversation du quotidien',items:[{id:'p70',auto:{re:/^[1-4][0-4]$/,min:0.70,n:100,lab:'Oreille · paire complète (niveau 3) ≥ 70 % sur 7 jours'}},{id:'c15',t:'15 à 20 min sur ton quotidien et ton travail',d:'15 min de conversation en cours sans repasser au français, sur 3 cours.'},{id:'vint',t:'Vidéos intermédiaires sans sous-titres',d:'3 vidéos intermédiaires de 10 min ou plus, suivies sans sous-titres en comprenant l\'essentiel.'}]},
+ {id:'j4',date:'2028-12-31',t:'Avec des amis chinois',items:[{id:'amis',t:'Discuter avec des amis chinois sans trop de soucis',d:'30 min de conversation avec un ami chinois, sans anglais ni français, en suivant et en participant.'}]},
+ {id:'j5',date:'2030-12-31',t:'Presque tous les sujets',items:[{id:'tout',t:'Te débrouiller sur presque tout, sauf les sujets très spécialisés',d:'1 h de conversation sur des sujets variés (actualité, travail, opinions), en faisant rarement répéter.'}]}];
+const JK='tons-jalons';let JL={done:{},updated:0};
+try{const r=localStorage.getItem(JK);if(r)JL=Object.assign(JL,JSON.parse(r))}catch(e){}
+let jlTmr=null;
+/* Auto follows the milestones, which only exist from here on: redraw the level now that they are known. */
+if($('lvl').value==='auto'){renderGrid(level());renderLevel()}
+function saveJL(){JL.updated=Date.now();try{localStorage.setItem(JK,JSON.stringify(JL))}catch(e){}
+  if(db){clearTimeout(jlTmr);jlTmr=setTimeout(()=>{const b=JSON.parse(JSON.stringify(JL));chain=chain.then(()=>db.doc('meta/jalons').set(b)).catch(()=>{})},1000)}}
+function jlAuto(a){const st=stats(a.f||'perc',7);let ok=0,n=0;for(const k in st)if(a.re.test(k)){ok+=st[k][0];n+=st[k][1]}return{ok,n,acc:n?ok/n:0,hit:n>=a.n&&ok/n>=a.min}}
+function frDate(d){return new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}
+/* Milestone chart: the 7-day score, day by day, against the straight path from where it started to the target on the deadline. */
+function roll7(re,end,f){let ok=0,n=0;for(let i=0;i<7;i++){const p=(S.days[addDays(end,-i)]||{})[f||'perc']||{};for(const k in p)if(re.test(k)){ok+=p[k][0];n+=p[k][1]}}return{ok,n}}
+function jlPath(J,a){const td=today();let st=a.from||J.from||(J.after&&JL.done[J.after])||null,d0=null;if(J.after&&!JL.done[J.after])return null;
+  /* start = first day (not before J.from) whose 7-day window holds enough answers */
+  const first=Object.keys(S.days).filter(d=>Object.keys((S.days[d]||{})[a.f||'perc']||{}).some(k=>a.re.test(k))).sort()[0];if(!first)return null;
+  for(let d=st&&st>first?st:first;d<=td;d=addDays(d,1)){if(roll7(a.re,d,a.f).n>=a.n){d0=d;break}}if(!d0)return null;
+  const r0=roll7(a.re,d0,a.f),v0=r0.ok/r0.n,pts=[];let ds=d0;for(let i=0;i<14;i++){const p=addDays(ds,-1);if(p<first||roll7(a.re,p,a.f).n<50)break;ds=p}
+  for(let d=ds;d<=td;d=addDays(d,1)){const r=roll7(a.re,d,a.f);pts.push({d,v:r.n>=Math.min(50,a.n)?r.ok/r.n:null})}
+  const span=Math.max(1,dayDiff(d0,J.date)),plan=d=>v0+(a.min-v0)*Math.min(1,Math.max(0,dayDiff(d0,d)/span));
+  const last=[...pts].reverse().find(p=>p.v!=null);return{d0,ds,v0,pts,plan,last,span}}
+function dayDiff(a,b){return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5)}
+function drawJFig(el){const J=JALONS.find(x=>x.id===el.dataset.j),it=J&&J.items.find(x=>x.id===el.dataset.i);if(!it)return;const P0=jlPath(J,it.auto);const svg=el.querySelector('svg');if(!P0){el.hidden=true;return}
+  const W=el.clientWidth,H=el.clientHeight;if(!W)return;const L=34,R=8,T=10,B=22,end=J.date,n=Math.max(1,dayDiff(P0.ds,end));
+  const vals=P0.pts.map(p=>p.v).filter(v=>v!=null).concat([P0.v0,it.auto.min]);const lo=Math.max(0,Math.floor((Math.min(...vals)-0.05)*20)/20),hi=Math.min(1,Math.ceil((Math.max(...vals)+0.03)*20)/20);
+  const x=d=>L+(W-L-R)*Math.min(1,Math.max(0,dayDiff(P0.ds,d)/n)),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo||1));
+  let g='';for(let v=lo;v<=hi+1e-9;v+=0.05){g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v*100)}</text>`}
+  const tgt=y(it.auto.min);g+=`<line x1="${L}" x2="${W-R}" y1="${tgt}" y2="${tgt}" stroke="var(--ok)" stroke-dasharray="2 3"/>`;
+  g+=`<line x1="${x(P0.d0)}" y1="${y(P0.v0)}" x2="${x(end)}" y2="${tgt}" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+  let path='',pen=false;for(const p of P0.pts){if(p.v==null){pen=false;continue}path+=(pen?'L':'M')+x(p.d).toFixed(1)+' '+y(p.v).toFixed(1);pen=true}
+  g+=`<path d="${path}" fill="none" stroke="var(--t4)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if(P0.last){g+=`<circle cx="${x(P0.last.d)}" cy="${y(P0.last.v)}" r="4" fill="var(--t4)"/>`}
+  const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  g+=`<text x="${L}" y="${H-6}">${fmt(P0.ds)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${fmt(end)}</text>`;
+  const tx=x(today());if(tx>L+40&&tx<W-R-40)g+=`<line x1="${tx}" x2="${tx}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><text x="${tx}" y="${H-6}" text-anchor="middle">auj.</text>`;
+  svg.innerHTML=g}
+let jfigRO=null;
+function drawJFigs(){const figs=[...document.querySelectorAll('.jfig')];figs.forEach(drawJFig);if(window.ResizeObserver){if(jfigRO)jfigRO.disconnect();jfigRO=new ResizeObserver(()=>figs.forEach(drawJFig));figs.forEach(f=>jfigRO.observe(f))}}
+function jlStatus(J,a){const P0=jlPath(J,a);if(!P0||!P0.last)return'';const exp=P0.plan(P0.last.d),diff=Math.round(100*(P0.last.v-exp));
+  return` · prévu aujourd'hui : ${Math.round(100*exp)} %, ${Math.abs(diff)<=1?'<b>dans les temps</b>':diff>0?`<b style="color:var(--ok)">en avance de ${diff} pts</b>`:`<b style="color:var(--t1)">en retard de ${-diff} pts</b>`}`}
+function renderJalons(){const el=$('jalons');if(!el)return;const td=today();let h='',changed=false;
+  for(const J of JALONS){let all=true,rows='';
+    for(const it of J.items){const key=J.id+'.'+it.id;
+      if(it.auto){const r=jlAuto(it.auto);if(r.hit&&!JL.done[key]){JL.done[key]=td;changed=true}const got=!!JL.done[key];if(!got)all=false;
+        const pct=Math.round(100*r.acc),goal=Math.round(100*it.auto.min);
+        rows+=`<li><span class="auto" style="color:${got?'var(--ok)':'var(--mut)'}">${got?'✓':'◌'}</span><span style="flex:1">${esc(it.auto.lab)}<div class="jbar"><i style="width:${r.n?pct:0}%"></i><b style="left:${goal}%"></b></div><span class="small">${r.n?`Actuel : ${pct} % (${r.ok}/${r.n}${r.n<it.auto.n?`, encore ${it.auto.n-r.n} réponses pour compter`:''})`:'Pas encore de réponses à ce niveau cette semaine'}${got?` · atteint le ${frDate(JL.done[key])}`:J.after&&!JL.done[J.after]?' · commence quand la ligne « Oreille » du jalon précédent est atteinte':(r.n?(it.auto.from&&td<it.auto.from?` · trajectoire à partir du ${frDate(it.auto.from)}`:jlStatus(J,it.auto)):'')}</span>${got||!r.n||(J.after&&!JL.done[J.after])?'':`<div class="jfig" data-j="${J.id}" data-i="${it.id}" role="img" aria-label="Score sur 7 jours, jour par jour, comparé à la trajectoire prévue"><svg></svg></div><div class="small">Trait plein : ton score sur 7 jours, jour par jour. Pointillés : la trajectoire prévue jusqu'à l'objectif.</div>`}</span></li>`}
+      else{const got=!!JL.done[key];if(!got)all=false;rows+=`<li><input type="checkbox" data-jl="${key}" ${got?'checked':''} aria-label="${esc(it.t)}"><span style="flex:1">${esc(it.t)}${got?` <span class="small">· le ${frDate(JL.done[key])}</span>`:''}${it.d?`<span class="small" style="display:block">Fait quand : ${esc(it.d)}</span>`:''}</span></li>`}}
+    const left=Math.round((new Date(J.date+'T12:00:00')-new Date(td+'T12:00:00'))/864e5);
+    const st=all?'<span class="st ok">Atteint ✓</span>':left<0?'<span class="st late">Date dépassée : on ajuste</span>':`<span class="st">${left>=60?'dans '+Math.round(left/30.4)+' mois':left>=14?'dans '+Math.round(left/7)+' semaines':'dans '+left+' jours'}</span>`;
+    h+=`<div class="jl"><h3>${esc(J.t)}${st}</h3><div class="when">Avant le ${frDate(J.date)}</div><ul>${rows}</ul></div>`}
+  el.innerHTML=h;drawJFigs();if(changed)saveJL()}
+document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.jl;if(!k)return;if(e.target.checked)JL.done[k]=today();else delete JL.done[k];saveJL();renderJalons()});
+
+/* ---------- reminders from MandaTone (meta/notes): a box above Production, a line under the matching words ---------- */
+const NK='tons-notes';let NT={items:[],retest:[],updated:0};
+try{const r=localStorage.getItem(NK);if(r)NT=Object.assign(NT,JSON.parse(r))}catch(e){}
+let ntTmr=null;
+function saveNT(){NT.updated=Date.now();try{localStorage.setItem(NK,JSON.stringify(NT))}catch(e){}
+  if(db){clearTimeout(ntTmr);ntTmr=setTimeout(()=>{const b=JSON.parse(JSON.stringify(NT));chain=chain.then(()=>db.doc('meta/notes').set(b)).catch(()=>{})},1000)}
+  renderRem();if(R.cur&&!R.over)showRem(R.cur)}
+const remOn=()=>(NT.items||[]).filter(x=>!x.done);
+function renderRem(){const box=$('rem');if(!box)return;const L=remOn(),RT=NT.retest||[],dn=(NT.items||[]).filter(x=>x.done);
+  box.hidden=!L.length&&!RT.length&&!dn.length;
+  let h=L.map(x=>`<div class="it" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start"><div><div class="t">${esc(x.title)}${x.date?` <span class="tag">· ${esc(fmtD(x.date))}</span>`:''}</div><div class="how">${esc(x.how)}</div></div><button class="btn sm" data-rem="done" data-id="${esc(x.id)}">Acquis ✓</button></div>`).join('');
+  if(RT.length)h+=`<div class="it"><div class="t">À refaire à froid dans MandaTone</div><div class="how">Sans écouter le modèle d'abord. Regarde la note de chaque syllabe plutôt que la grande note : sous 85, vérifie la courbe.</div><div class="acts" style="gap:6px 16px">${RT.map(w=>`<span style="display:inline-flex;gap:6px;align-items:center"><span style="font:700 22px 'Noto Serif SC',serif">${esc(w.h)}</span><span class="small">${esc(w.py||'')}</span><button class="btn sm" data-copy="${esc(w.h)}">Copier</button><button class="btn sm" data-rem="rt" data-id="${esc(w.h)}">Fait</button></span>`).join('')}</div></div>`;
+  if(dn.length)h+=`<div class="it"><div class="how">Acquis : ${dn.map(x=>`${esc(x.title)} <button class="btn sm" data-rem="undo" data-id="${esc(x.id)}">Remettre</button>`).join(' ')}</div></div>`;
+  $('remlist').innerHTML=`<div class="tn">${h}</div><div class="small" aria-live="polite"></div>`}
+/* The box opens once a day; folded, it stays folded until tomorrow. */
+const RDK='tons-rem-day';
+{const b=$('rem');if(b){let d='';try{d=localStorage.getItem(RDK)||''}catch(e){}b.open=d!==today();b.addEventListener('toggle',()=>{if(!b.open)try{localStorage.setItem(RDK,today())}catch(e){}})}}
+/* Up to two reminders for the word on screen; one naming this very word comes first. */
+function remFor(c){const has=x=>(x.words||[]).includes(c.h)?1:0;return remOn().filter(x=>(x.keys||[]).includes(c.k)||has(x)).sort((a,b)=>has(b)-has(a)).slice(0,2)}
+function showRem(c){const el=$('rrem');if(!el)return;const L=c?remFor(c):[];el.hidden=!L.length;el.textContent=L.length?'Rappel : '+L.map(x=>x.short||x.title).join(' · '):''}
+/* A word named in a reminder and not yet said today comes up about one time in three. */
+function remPick(last){const seen=new Set(MLOG.day===today()?MLOG.items.map(x=>x.h):[]),pool=[];
+  for(const x of remOn())for(const h of x.words||[]){if(seen.has(h)||(last&&last.h===h)||pool.some(w=>w.h===h))continue;for(const k in WORDS){const w=WORDS[k].find(y=>y.h===h);if(w){pool.push(w);break}}}
+  return pool.length&&Math.random()<0.35?rnd(pool):null}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rem]');if(!b)return;const id=b.dataset.id,a=b.dataset.rem;
+  if(a==='rt')NT.retest=(NT.retest||[]).filter(w=>w.h!==id);
+  else{const x=(NT.items||[]).find(i=>i.id===id);if(!x)return;x.done=a==='done'}
+  saveNT()});
+function resetProd(bonus){R.bonus=!!bonus;R.snap=bonus?JSON.parse(JSON.stringify(dayMode('prod'))):{};R.over=false;R.n=+$('rlen').value;R.cur=null;R.i=prodDone();R.l0=bonus?MLOG.items.length:0;
+  $('rsum').hidden=true;$('rstage').hidden=false;if(R.i>=R.n){endProd();return}newProd()}
+function endProd(){R.over=true;stopAll();try{$('v1box').hidden=true}catch(e){}if(!R.bonus)markDone('doneR');const cur=dayMode('prod'),miss={};let tot=0,ok=0;
+  for(const k in cur){const s=R.snap[k]||[0,0],t=cur[k][1]-s[1],o=cur[k][0]-s[0];tot+=t;ok+=o;if(t-o>0)miss[k]=t-o}
+  const worst=Object.entries(miss).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>`${lab(k)} (${n})`).join(', ');
+  $('rstage').hidden=true;$('rsum').hidden=false;$('rbar').style.width='100%';prodCount();
+  $('rsum').innerHTML=`<b>${R.bonus?'Séance bonus terminée':'Séance du jour terminée'} ✓ : ${ok} / ${tot} justes (${tot?Math.round(100*ok/tot):0} %).</b> ${worst?'À revoir : '+esc(worst)+'.':'Aucune erreur !'}<div class="mir"><b>À vérifier à la voix (2 min)</b><div class="small">Juste en dessous, « Contrôle de ta voix » : dis ces mots dans un enregistrement, l'appli mesure ta courbe.</div></div><div class="row" style="margin-bottom:0"><button class="btn" id="ragain">Séance bonus (facultatif)</button></div>`;
+  $('ragain').onclick=()=>resetProd(true);renderStatus();try{vxRender();$('vbox').open=true}catch(e){}}
+function gradeProd(ok){if(!R.cur||R.over)return;record('prod',R.cur.k,ok);mlogPush(R.cur,ok);R.i=prodDone();if(R.i>=R.n)endProd();else newProd()}
+$('rlen').onchange=()=>{savePrefs();renderStatus();if(R.over&&!R.bonus&&+$('rlen').value>R.i){resetProd(false);return}R.n=+$('rlen').value;if(R.over)return;if(R.i>=R.n)endProd();else prodCount()};
+function newProd(){R.cur=remPick(R.cur)||pick('prod',KEYS,R.cur);R.heard=false;R.vtry=0;R.v1=null;try{$('v1res').innerHTML='';v1Show()}catch(e){}prodCount();const c=R.cur;$('rw').textContent=c.h;$('rpy').textContent=c.py;$('rgl').textContent=c.gl;
+  $('rtip').textContent=tips(c.k);showRem(c);$('rok').disabled=$('rko').disabled=true;$('cd').hidden=true;
+  if(R.mode==='mem'){drawFig($('rfig'),c.k);$('rstep').textContent=`${lab(c.k)} · Dis-le à voix haute, puis écoute.`;$('rplay').textContent='▶ Écouter le modèle'}
+  else{$('rfig').innerHTML='';$('rstep').textContent=`${lab(c.k)} · Écoute, attends, puis répète.`;$('rplay').textContent='▶ Écouter'}}
+$('rplay').onclick=async()=>{if(!R.cur)newProd();if(R.busy)return;R.busy=true;const bt=setTimeout(()=>R.busy=false,6000);try{await playSeq([{text:R.cur.h,fixed:true,nat:true}])}finally{clearTimeout(bt);R.busy=false}
+  if(R.mode==='del'&&!R.heard){R.heard=true;let n=+$('delay').value;$('cd').hidden=false;$('rplay').disabled=true;
+    await new Promise(res=>{const tick=()=>{$('cd').textContent=n>0?n:'Parle !';if(n<=0)try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}if(n-->0)setTimeout(tick,1000);else res()};tick()});
+    $('rplay').disabled=false;drawFig($('rfig'),R.cur.k);$('rplay').textContent='▶ Réécouter';$('rstep').textContent='Compare, puis note-toi.'}
+  else $('rstep').textContent='Compare, puis note-toi.';
+  $('rok').disabled=$('rko').disabled=false};
+$('rok').onclick=()=>gradeProd(true);$('rko').onclick=()=>gradeProd(false);
+$('pmode').onclick=e=>{const b=e.target.closest('button');if(!b)return;R.mode=b.dataset.m;$('pmode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('dlab').hidden=R.mode!=='del';savePM();if(!R.over)newProd()};
+/* Production mode and delay follow the plan (week 1-2 from memory, week 3: 3 s, week 4: 5 s, then 8 s), counted from the
+   plan start shared with « Ma journée ». A choice made today is kept today; on a new day the harder of the plan and the last
+   choice wins, so going up early sticks and nothing ever steps back down by itself. */
+const PSTART='2026-11-25',PMK='tons-pmode';
+function prodPlan(){const w=Math.floor(dayDiff(PSTART,today())/7)+1;return w<=2?{m:'mem',d:3}:w===3?{m:'del',d:3}:w===4?{m:'del',d:5}:{m:'del',d:8}}
+const pmRank=o=>o.m==='mem'?0:+o.d;
+function savePM(){try{localStorage.setItem(PMK,JSON.stringify({m:R.mode,d:+$('delay').value,day:today()}))}catch(e){}renderPM()}
+function renderPM(){const pl=prodPlan(),w=Math.floor(dayDiff(PSTART,today())/7)+1;
+  $('pplan').innerHTML=pl.m==='mem'?'Ton plan : « De mémoire » jusqu\'au 8 décembre, puis l\'imitation retardée.':`Ton plan : imitation retardée, <b>${pl.d} s</b> cette semaine${pl.d<8?` (${pl.d===3?'5 s à partir du 16 déc., 8 s à partir du 23 déc.':'8 s à partir du 23 déc.'}). Le délai monte tout seul ; tu peux monter plus tôt`:''}. À la fin du décompte, le téléphone vibre : parle à ce moment-là.`}
+(function(){let sv=null;try{sv=JSON.parse(localStorage.getItem(PMK)||'null')}catch(e){}const pl=prodPlan(),use=sv&&sv.day===today()?sv:(!sv||pmRank(pl)>=pmRank(sv)?pl:sv);
+  R.mode=use.m;if([...$('delay').options].some(o=>o.value===String(use.d)))$('delay').value=String(use.d);
+  $('pmode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===R.mode));$('dlab').hidden=R.mode!=='del';renderPM()})();
+$('delay').addEventListener('change',savePM);
+
+/* ---------- suivi ---------- */
+function heat(el,mode){const st=stats(mode,7);let h='<div></div>'+[1,2,3,4,'N'].map(x=>`<div class="h" style="min-height:0">${x}</div>`).join('');
+  for(const a of[1,2,3,4]){h+=`<div style="min-height:0">${a}</div>`;for(const b of[1,2,3,4,0]){const k=''+a+b,s=st[k];
+    if(mode==='perc'&&k==='33'){h+='<div style="background:var(--soft);color:var(--mut)"><small>= 2-3</small></div>';continue}
+    if(!s||!s[1]){h+='<div style="background:var(--soft);color:var(--mut)">–<small>0</small></div>';continue}
+    const acc=s[0]/s[1],bg=acc>=.85?'var(--ok)':acc>=.7?'var(--t2)':'var(--bad)';h+=`<div style="background:${bg};color:#fff" title="${lab(k)}">${Math.round(acc*100)}<small>${lab(k)} · ${s[1]}</small></div>`}}el.innerHTML=h}
+/* ---------- week by week (Ear) ---------- */
+/* Each answer key belongs to one exercise: s = single syllable (0+), a = 1st syllable, b = 2nd syllable, p = whole pair, d = duels.
+   Weeks are ISO weeks (Monday to Sunday); a week's score is right answers / answers, so a busy day weighs more than a light one. */
+const EX=[['s','Syllabe seule (4 choix)',['1','2','3','4']],['a','1re syllabe',['1','2','3','4']],['b','2e syllabe',['1','2','3','4','0']],['p','Paire complète',[]],['d','Duels (2 choix)',[]]];
+const exOf=k=>/^s[1-4]$/.test(k)?['s',k[1]]:/^a[1-4]$/.test(k)?['a',k[1]]:/^b[0-4]$/.test(k)?['b',k[1]]:/^d[1-4]{2}$/.test(k)?['d','']:/^[1-4][0-4]$/.test(k)?['p','']:null;
+function weekly(){const W={};
+  for(const id in S.days){if(!/^\d{4}-\d{2}-\d{2}$/.test(id))continue;const[y,m,d]=id.split('-').map(Number),dt=new Date(y,m-1,d),wk=isoWeek(dt);
+    const w=W[wk]||(W[wk]={wk,mon:new Date(y,m-1,d-((dt.getDay()+6)%7)),g:{},rt:[]});const pc=S.days[id].perc||{};
+    for(const k in pc){const e=exOf(k);if(!e)continue;for(const key of e[1]?[e[0],e[0]+e[1]]:[e[0]]){const o=w.g[key]||(w.g[key]=[0,0]);o[0]+=pc[k][0];o[1]+=pc[k][1]}}
+    const r=S.days[id].rt||{};for(const k in r)w.rt.push(...r[k])}
+  return Object.values(W).sort((a,b)=>a.mon-b.mon).slice(-8)}
+const pct=o=>Math.round(100*o[0]/o[1]);
+function renderWeekly(){const ws=weekly(),sel=$('wsel'),el=$('wchart'),has=e=>ws.some(w=>w.g[e]&&w.g[e][1]);
+  const avail=EX.filter(x=>has(x[0]));if(!avail.length){sel.innerHTML='';el.innerHTML='';$('wleg').textContent='Pas encore de données.';$('wtab').innerHTML='';return}
+  const want=sel.value||({0:'d',4:'s',1:'a',2:'b',3:'p'})[level()],cur=avail.some(x=>x[0]===want)?want:avail[avail.length-1][0];
+  sel.innerHTML=avail.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');sel.value=cur;const ex=EX.find(x=>x[0]===cur);
+  const fmtW=w=>w.mon.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  /* chart: one line per tone (where the exercise asks for a tone) and a thicker line for the total; hollow dot = fewer than 20 answers */
+  const W0=Math.max(320,el.clientWidth||600),H=240,L=44,R=36,T=14,B=34,n=ws.length,x=i=>n===1?(L+W0-R)/2:L+i*(W0-L-R)/(n-1),y=v=>T+(1-v)*(H-T-B);
+  let g='';for(const v of[0,.25,.5,.75,1])g+=`<line x1="${L}" x2="${W0-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v*100} %</text>`;
+  ws.forEach((w,i)=>{g+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="12" fill="var(--mut)">${esc(fmtW(w))}</text>`});
+  const lines=[...ex[2].map(t=>[cur+t,COL[+t],2.5,4,t==='0'?'Neutre':'Ton '+t]),[cur,'--ink',3.5,5.5,'Total']];
+  for(const[k,c,sw,r,name]of lines){const pts=ws.map((w,i)=>{const o=w.g[k];return o&&o[1]?{x:x(i),y:y(o[0]/o[1]),o}:null});let run=[];
+    const out=()=>{if(run.length>1)g+=`<polyline points="${run.map(q=>q.x.toFixed(1)+','+q.y.toFixed(1)).join(' ')}" fill="none" stroke="var(${c})" stroke-width="${sw}" stroke-linejoin="round"/>`;run=[]};
+    pts.forEach(q=>{if(q)run.push(q);else out()});out();
+    for(const q of pts)if(q)g+=`<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${r}" fill="${q.o[1]<20?'var(--bg)':`var(${c})`}" stroke="var(${c})" stroke-width="2"><title>${name} : ${pct(q.o)} % (${q.o[1]} réponses)</title></circle>`}
+  el.innerHTML=`<svg viewBox="0 0 ${W0} ${H}" role="img" aria-label="Score à l'oreille par semaine : ${esc(ex[1])}">${g}</svg>`;
+  $('wleg').innerHTML=lines.map(([k,c,,,name])=>`<span style="white-space:nowrap;margin-right:12px"><span style="color:var(${c});font-size:18px">●</span> ${name}</span>`).join(' ')+' <span style="white-space:nowrap">○ moins de 20 réponses</span>';
+  /* table: every exercise, newest week first, with the median response time of right answers */
+  const cell=o=>o&&o[1]?`<td${o[1]<40?' class="lo" title="moins de 40 réponses"':''}>${pct(o)} % <span class="small">(${o[1]})</span></td>`:'<td class="lo">–</td>';
+  $('wtab').innerHTML=`<tr><th>Semaine du</th>${avail.map(e=>`<th>${e[1]}</th>`).join('')}<th>Temps médian</th></tr>`+
+    ws.slice().reverse().map(w=>`<tr><td>${esc(fmtW(w))}</td>${avail.map(e=>cell(w.g[e[0]])).join('')}<td>${w.rt.length?fmtS(med(w.rt)):'–'}</td></tr>`).join('')}
+$('wsel').addEventListener('change',renderWeekly);
+function renderSuivi(){heat($('hp'),'perc');heat($('hr'),'prod');renderWeekly();
+  {const st=stats('perc',7),row=(p,ts)=>ts.map(t=>{const s=st[p+t];return`${t==='0'?'N':'ton '+t} ${s&&s[1]?Math.round(100*s[0]/s[1])+' % ('+s[1]+')':'–'}`}).join(' · ');
+   const cf=Object.entries(confStats(7)).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([c,n])=>`${labC(c)} (${n})`).join(' ; ');
+   const du=DP.filter(p=>st['d'+p]&&st['d'+p][1]).map(p=>`${p[0]}↔${p[1]} ${Math.round(100*st['d'+p][0]/st['d'+p][1])} % (${st['d'+p][1]})`).join(' · ');
+   const so=['1','2','3','4'].some(t=>st['s'+t]&&st['s'+t][1]);
+   const vs=stats('voice',7),vl=['tp','nw','tpw','sys','claude'].filter(v=>vs[v]&&vs[v][1]).map(v=>`${VN[v]} ${Math.round(100*vs[v][0]/vs[v][1])} % (${vs[v][1]})`).join(' · ');
+   const r7=rtStats(7),r1=rtStats(1),all=o=>Object.values(o).flat(),sT=['1','2','3','4'].filter(t=>r7['s'+t]&&r7['s'+t].length).map(t=>`ton ${t} ${fmtS(med(r7['s'+t]))}`).join(' · ');
+   const rtl=all(r7).length?`aujourd'hui ${fmtS(med(all(r1)))} · 7 j ${fmtS(med(all(r7)))} (${all(r7).length})${sT?' · syllabe seule : '+sT:''}`:'pas encore de données';
+   $('lvsum').innerHTML=`<b>Voix :</b> ${esc(vl||'pas encore de données')}<br><b>Temps de réponse</b> (médiane, réponses justes) : ${esc(rtl)}<br>${du?'<b>Duels :</b> '+esc(du)+'<br>':''}${so?'<b>Syllabe seule :</b> '+esc(row('s',['1','2','3','4']))+'<br>':''}<b>1re syllabe :</b> ${esc(row('a',['1','2','3','4']))}<br><b>2e syllabe :</b> ${esc(row('b',['1','2','3','4','0']))}<br><b>Confusions fréquentes :</b> ${esc(cf||'pas encore de données')}`}const rows=[];let mx=1;
+  for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const id=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const n=total(S.days[id]);mx=Math.max(mx,n);rows.push([d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'}),n])}
+  $('days').innerHTML=rows.map(([l,n])=>`<div><span>${esc(l)}</span><span class="bar"><i style="width:${100*n/mx}%"></i></span><span style="text-align:right">${n}</span></div>`).join('')}
+/* ---------- weekly review (PDCA): check the numbers, one problem, its cause, one action, then judge last week's action ---------- */
+function activeEar(){for(const J of JALONS)for(const it of J.items)if(it.auto&&!it.auto.f&&!JL.done[J.id+'.'+it.id]&&(!J.after||JL.done[J.after]))return{J,it};return null}
+function rvKPI(){const td=today(),k={};const A=activeEar();
+  if(A){const r=roll7(A.it.auto.re,td),p=roll7(A.it.auto.re,addDays(td,-7)),P0=jlPath(A.J,A.it.auto);k.ear={lab:A.it.auto.lab,v:r.n?r.ok/r.n:null,n:r.n,prev:p.n?p.ok/p.n:null,plan:P0&&P0.last?P0.plan(P0.last.d):null}}
+  let cf={};for(let i=0;i<7;i++){const c=(S.days[addDays(td,-i)]||{}).conf||{};for(const q in c)cf[q]=(cf[q]||0)+c[q]}
+  const pc=pairConf(cf),tot=DP.reduce((a,p)=>a+pc[p],0),top=DP.reduce((a,p)=>pc[p]>pc[a]?p:a,DP[0]);if(tot)k.conf={pair:top,n:pc[top],tot};
+  /* regularity: today only counts once it is done; otherwise the 7 days end yesterday (an unfinished day is not a missed one) */
+  const reg=f=>{const t=(S.days[td]||{})[f],o=t?0:1;let n=0;for(let i=o;i<o+7;i++)if((S.days[addDays(td,-i)]||{})[f])n++;return n};k.days={p:reg('doneP'),r:reg('doneR')};
+  let g=[0,0];for(let i=0;i<7;i++){const h=(GR.hist||{})[addDays(td,-i)];if(h){g[0]+=h[0];g[1]+=h[1]}}if(g[1])k.gram=g;return k}
+const pc0=v=>v==null?'–':Math.round(100*v)+' %';
+function rvKPIhtml(k){const L=[];
+  if(k.ear){const d=k.ear.plan!=null&&k.ear.v!=null?Math.round(100*(k.ear.v-k.ear.plan)):null;L.push(`<b>Oreille</b> (${esc(k.ear.lab.replace(/^Oreille · /,'').replace(/ ≥.*/,''))}) : ${pc0(k.ear.v)}${k.ear.prev!=null?`, semaine d'avant ${pc0(k.ear.prev)}`:''}${d!=null?` · trajectoire ${pc0(k.ear.plan)}, ${Math.abs(d)<=1?'dans les temps':d>0?`<span style="color:var(--ok)">en avance de ${d} pts</span>`:`<span style="color:var(--t1)">en retard de ${-d} pts</span>`}`:''}`)}
+  if(k.conf)L.push(`<b>Confusion principale</b> : ${k.conf.pair[0]} ↔ ${k.conf.pair[1]} (${k.conf.n} des ${k.conf.tot} erreurs)`);
+  L.push(`<b>Régularité</b> : série Oreille ${k.days.p}/7 jours, Production ${k.days.r}/7 jours`);
+  if(k.gram)L.push(`<b>Rappels de grammaire</b> : ${k.gram[0]}/${k.gram[1]} sus`);return L.join('<br>')}
+/* Suggestion from the numbers: the weakest point, a likely cause and one standard action. Only a starting point: the choice stays yours. */
+const PAIRWHY={'14':['En syllabe seule, tu juges la hauteur alors qu\'il n\'y a pas de repère','Juger le mouvement : à chaque item, « est-ce que ça bouge ? », plus 20 duels ciblés 1 ↔ 4 un jour sur deux'],
+ '23':['Un 3 qui reste grave sans remonter ressemble à un 2 qui part bas','Chercher le point le plus bas : « ça racle au fond ? » = 3, « ça monte franchement » = 2, plus 20 duels ciblés 2 ↔ 3 un jour sur deux'],
+ '12':['Un 2 qui monte peu ressemble à un 1 un peu bas','Écouter le début : « ça part plus bas que la fin ? » = 2, plus 20 duels ciblés 1 ↔ 2 un jour sur deux'],
+ '24':['Le sens du mouvement se perd quand la syllabe est courte','Se demander seulement « vers le haut ou vers le bas ? », plus 20 duels ciblés 2 ↔ 4'],
+ '34':['Le début du 4 (tout en haut) passe inaperçu','Écouter le tout début : « ça commence haut ? » = 4, plus 20 duels ciblés 3 ↔ 4'],
+ '13':['Hauteur jugée sans repère','Se demander « est-ce que ça bouge ? », plus 20 duels ciblés 1 ↔ 3']};
+function rvSuggest(k){const ear=k.ear,d=ear&&ear.plan!=null&&ear.v!=null?Math.round(100*(ear.v-ear.plan)):null,share=k.conf?k.conf.n/k.conf.tot:0;
+  if(k.days.p<6)return{prob:`Régularité : série Oreille faite ${k.days.p} jours sur 7`,why:'Le moment prévu n\'est pas tenable certains jours (fatigue, horaires)',act:'Les jours difficiles, faire la version minimale : la série Oreille seule, même 20 items'};
+  if(k.conf&&k.conf.tot>=8&&share>=0.3){const w=PAIRWHY[k.conf.pair]||['Confusion récurrente sur cette paire',`20 duels ciblés ${k.conf.pair[0]} ↔ ${k.conf.pair[1]} un jour sur deux`];
+    return{prob:`Confusion ${k.conf.pair[0]} ↔ ${k.conf.pair[1]} : ${k.conf.n} de tes ${k.conf.tot} erreurs (${Math.round(100*share)} %)${d!=null&&d<-1?`, oreille en retard de ${-d} pts`:''}`,why:w[0],act:w[1]}}
+  if(d!=null&&d<-1)return{prob:`Oreille en retard de ${-d} pts sur la trajectoire`,why:'Pas de confusion dominante : les erreurs sont dispersées, souvent signe de fatigue ou de séries enchaînées',act:'Espacer les séries (matin, midi, soir) au lieu de les enchaîner'};
+  if(k.days.r<6)return{prob:`Régularité : Production faite ${k.days.r} jours sur 7`,why:'La Production du soir passe après le reste',act:'Faire la Production juste après l\'immersion, avant de ranger le téléphone'};
+  if(k.gram&&k.gram[1]>=3&&k.gram[0]/k.gram[1]<0.6)return{prob:`Rappels de grammaire : ${k.gram[0]}/${k.gram[1]} sus`,why:'La règle est comprise mais pas encore reliée à une phrase à toi',act:'Pour chaque carte ratée, écrire une phrase sur ta vie avec ce point et l\'envoyer à Claude'};
+  return null}
+function rvPrev(w){return Object.keys(S.checkins).filter(x=>x<w&&S.checkins[x].act).sort().pop()}
+let RVE='';
+function renderReview(){const w=isoWeek(),c=S.checkins[w]||{};$('rvkpi').innerHTML=rvKPIhtml(rvKPI());
+  const sg=rvSuggest(rvKPI());$('rvsug').innerHTML=sg?`<div style="border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:15px"><div class="small"><b>Suggestion d'après tes chiffres</b> (un point de départ, à toi de juger)</div><div style="margin-top:4px"><b>Problème :</b> ${esc(sg.prob)}</div><div><b>Cause probable :</b> ${esc(sg.why)}</div><div><b>Action possible :</b> ${esc(sg.act)}</div><div class="row" style="margin:8px 0 0"><button type="button" class="btn" id="rvuse">Utiliser cette suggestion</button></div></div>`:`<p class="small" style="margin:10px 0 0">Suggestion d'après tes chiffres : rien ne ressort nettement cette semaine. Tu peux garder ton action actuelle.</p>`;
+  if($('rvuse'))$('rvuse').onclick=()=>{$('rvprob').value=sg.prob;$('rvw0').value=sg.why;$('rvact').value=sg.act;$('rvw1').focus()};
+  const pw=rvPrev(w),pa=pw&&S.checkins[pw].act;RVE=c.prevEval||RVE||'';
+  $('rvprev').innerHTML=pa?`<p class="small" style="margin:12px 0 4px"><b>L'action de la semaine dernière</b> : « ${esc(pa)} ». A-t-elle marché ?</p><div class="seg" id="rveval">${['Oui, je la garde','En partie, je l\'ajuste','Non, je l\'abandonne'].map((t,i)=>`<button type="button" class="btn" data-v="${'oui,partie,non'.split(',')[i]}" aria-pressed="${RVE==='oui,partie,non'.split(',')[i]}">${t}</button>`).join('')}</div>`:'';
+  if($('rveval'))$('rveval').onclick=e=>{const b=e.target.closest('button');if(!b)return;RVE=b.dataset.v;$('rveval').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+  const why=c.why||[];if(!$('rvw0'))$('rvwhy').innerHTML=[0,1,2,3,4].map(i=>`<input id="rvw${i}" style="width:100%;margin-bottom:6px" placeholder="Pourquoi ? (${i+1})">`).join('');
+  for(let i=0;i<5;i++)if(document.activeElement!==$('rvw'+i))$('rvw'+i).value=why[i]||'';
+  for(const[id,f]of[['rvprob','prob'],['rvact','act'],['rvwaste','waste']])if(document.activeElement!==$(id))$(id).value=c[f]||'';
+  const ws=Object.keys(S.checkins).filter(x=>S.checkins[x].prob||S.checkins[x].act).sort().reverse();
+  $('rvlog').innerHTML=ws.length?ws.map(x=>{const r=S.checkins[x],ev=(S.checkins[ws[ws.indexOf(x)-1]]||{}).prevEval;return`<div style="border-top:1px solid var(--line);padding:8px 0"><div class="small"><b>${esc(x)}</b>${r.kpiTxt?' · '+esc(r.kpiTxt):''}</div>${r.prob?`<div>Problème : ${esc(r.prob)}</div>`:''}${(r.why||[]).filter(Boolean).length?`<div class="small">Pourquoi : ${(r.why||[]).filter(Boolean).map(esc).join(' → ')}</div>`:''}${r.act?`<div>Action : <b>${esc(r.act)}</b>${ev?` <span class="small">· résultat : ${{oui:'gardée',partie:'ajustée',non:'abandonnée'}[ev]||''}</span>`:''}</div>`:''}${r.waste?`<div class="small">Gaspillage : ${esc(r.waste)}</div>`:''}</div>`}).join(''):'<p class="small">Ta première revue apparaîtra ici.</p>';
+  renderRvNow()}
+function renderRvNow(){const w=isoWeek(),ks=Object.keys(S.checkins).filter(x=>x<=w&&S.checkins[x].act).sort(),k=ks.pop(),el=$('rvnow');if(!el)return;
+  if(!k){el.hidden=true;return}el.hidden=false;el.innerHTML=`<b>Action de la semaine</b> : ${esc(S.checkins[k].act)}`}
+const CI={fat:0,fun:0};
+for(const id of['fat','fun'])$(id).innerHTML=[1,2,3,4,5].map(n=>`<button type="button" class="btn" data-v="${n}" aria-pressed="false">${n}</button>`).join('');
+for(const id of['fat','fun'])$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;CI[id]=+b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+function fillCheckin(){const w=isoWeek();$('wk').textContent=w;renderReview();const c=S.checkins[w];if(!c)return;CI.fat=c.fatigue||0;CI.fun=c.plaisir||0;
+  for(const [id,v] of[['fat',CI.fat],['fun',CI.fun]])$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===v));
+  if(document.activeElement!==$('mins'))$('mins').value=c.minutes??'';if(document.activeElement!==$('notes'))$('notes').value=c.notes||''}
+$('ci').onsubmit=async e=>{e.preventDefault();const w=isoWeek(),kp=rvKPI(),body={week:w,fatigue:CI.fat,plaisir:CI.fun,minutes:+$('mins').value||0,notes:$('notes').value.slice(0,2000),saved:Date.now(),perc7:stats('perc',7),prod7:stats('prod',7),voice7:stats('voice',7),
+    prob:$('rvprob').value.trim().slice(0,600),why:[0,1,2,3,4].map(i=>$('rvw'+i).value.trim().slice(0,300)),act:$('rvact').value.trim().slice(0,300),waste:$('rvwaste').value.trim().slice(0,300),prevEval:RVE||'',kpi:kp,kpiTxt:rvKPIhtml(kp).replace(/<br>/g,' · ').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').slice(0,400)};
+  S.checkins[w]=body;saveLocal();renderReview();$('cimsg').textContent='Revue enregistrée sur cet appareil.';
+  if(db)try{await db.doc('checkins/'+w).set(body);$('cimsg').textContent='Revue enregistrée : dis-moi simplement « point de la semaine ».'}catch(er){$('cimsg').textContent='Enregistré sur cet appareil seulement ('+er.code+') : utilise Copier le résumé.'}};
+function summary(){const f=st=>Object.keys(st).sort().map(k=>`${labK(k)}${Math.round(100*st[k][0]/st[k][1])}% (${st[k][1]})`).join(', ')||'aucune donnée';
+  return`Point ${isoWeek()}\n${rvKPIhtml(rvKPI()).replace(/<br>/g,'\n').replace(/<[^>]+>/g,'')}\nOreille 7 j : ${f(stats('perc',7))}\nProduction 7 j : ${f(stats('prod',7))}\nProblème : ${$('rvprob').value}\nPourquoi : ${[0,1,2,3,4].map(i=>$('rvw'+i).value).filter(Boolean).join(' → ')}\nAction : ${$('rvact').value}\nAction précédente : ${RVE||'non jugée'}\nFatigue ${CI.fat}/5, plaisir ${CI.fun}/5, ${$('mins').value||'?'} min/jour\nNotes : ${$('notes').value}`}
+$('mtexp').onclick=async()=>{const t=JSON.stringify({app:'mestons',v:1,from:'paires',date:new Date().toISOString(),storage:{'tons-v1':S,'tons-level':LV,'tons-gram':GC,'tons-gramrev':GR,'tons-imm':IM,'tons-jalons':JL,'tons-notes':NT,'tons-voix':VX,'tons-l1m':L1M}});
+  try{await navigator.clipboard.writeText(t);$('mtbox').hidden=true;$('mtmsg').textContent=`Copié (${Math.round(t.length/1024)} Ko). Dans Mes tons : Mes données, puis « Coller mes données ».`}
+  catch(e){$('mtbox').hidden=false;$('mtbox').value=t;$('mtbox').select();$('mtmsg').textContent='Copie automatique refusée : sélectionne tout le texte ci-dessous et copie-le, puis colle-le dans Mes tons.'}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary());$('cimsg').textContent='Résumé copié : colle-le dans la conversation.'}catch(e){$('notes').value+='\n\n'+summary();$('cimsg').textContent='Copie refusée : le résumé est ajouté aux notes, copie-le à la main.'}};
+
+/* ---------- immersion: tonight's plan from the working videos ---------- */
+/* Videos: new (never done in 3 steps) → work (known: ear only) → retired (back once 10 days later); parked = too hard, back in 30 days;
+   reserve = waiting for a place: at most 4 videos are worked at once (2 beginner + 2 low intermediate when possible).
+   Each evening's plan is chosen once (log[day].plan) so ticking an item never reshuffles the others. */
+const IMK='tons-imm',MAXA=4;let IM={videos:[],log:{},updated:0};
+try{const r=localStorage.getItem(IMK);if(r)IM=Object.assign(IM,JSON.parse(r))}catch(e){}
+IM.videos=IM.videos||[];IM.log=IM.log||{};
+let imTmr=null;
+function saveIM(){IM.updated=Date.now();const lim=addDays(today(),-60);for(const d in IM.log)if(d<lim)delete IM.log[d];
+  try{localStorage.setItem(IMK,JSON.stringify(IM))}catch(e){}
+  if(db){clearTimeout(imTmr);imTmr=setTimeout(()=>{const b=JSON.parse(JSON.stringify(IM));chain=chain.then(()=>db.doc('meta/immersion').set(b)).catch(()=>{})},1500)}
+  renderTonight();renderVids()}
+function addDays(id,n){const[y,m,d]=id.split('-').map(Number),t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
+const fmtD=id=>{const[y,m,d]=id.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
+const LVL={deb:'débutant',li:'low intermediate'};
+const vById=id=>IM.videos.find(v=>v.id===id);
+const vTitle=v=>/^https?:\/\//i.test(v.title)?`<a href="${esc(v.title)}" target="_blank" rel="noopener">${esc(v.title.replace(/^https?:\/\/(www\.)?/i,'').slice(0,48))}</a>`:esc(v.title);
+const active=()=>IM.videos.filter(v=>v.status==='new'||v.status==='work');
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* Keeps at most 4 videos in work. A list with more (made before the reserve existed) keeps the most listened, then 2 per level;
+   free places are filled from the reserve in the order of the list, the level that is short first. Returns the ids moved into work. */
+function rebalance(){const promoted=[],act=active();
+  if(act.length>MAXA){const keep=[],idx=v=>IM.videos.indexOf(v);
+    act.filter(v=>(v.passes||0)>0).sort((a,b)=>(b.passes||0)-(a.passes||0)||idx(a)-idx(b)).forEach(v=>{if(keep.length<MAXA)keep.push(v)});
+    for(const lv of['deb','li'])for(const v of act)if(keep.length<MAXA&&!keep.includes(v)&&v.level===lv&&keep.filter(x=>x.level===lv).length<2)keep.push(v);
+    for(const v of act)if(keep.length<MAXA&&!keep.includes(v))keep.push(v);
+    for(const v of act)if(!keep.includes(v)){v.seen=v.status==='work';v.status='reserve'}}
+  for(;;){const a=active();if(a.length>=MAXA)break;const R=IM.videos.filter(v=>v.status==='reserve');if(!R.length)break;
+    const need=a.filter(v=>v.level==='deb').length<2?'deb':a.filter(v=>v.level==='li').length<2?'li':null,v=(need&&R.find(x=>x.level===need))||R[0];
+    v.status=v.seen?'work':'new';promoted.push(v.id)}
+  return promoted}
+/* On load and after an online update: tidy the list without counting it as a change of the user's (same data gives the same result on every device). */
+function normalizeIM(){const before=JSON.stringify(IM.videos);rebalance();if(JSON.stringify(IM.videos)!==before)try{localStorage.setItem(IMK,JSON.stringify(IM))}catch(e){}}
+normalizeIM();
+/* Reading on Monday, Wednesday, Friday and Sunday (4 evenings), discovery the 3 others; each evening can be swapped. */
+const readDay=()=>[0,1,3,5].includes(new Date().getDay());
+function buildPlan(td){const plan=[],A=active(),by=(a,b)=>(a<b?-1:a>b?1:0);
+  for(const v of IM.videos)if(v.status==='parked'&&addDays(v.parkedOn,30)<=td)plan.push({kind:'retry',id:v.id});
+  const nw=A.filter(v=>v.status==='new').sort((a,b)=>by(a.added,b.added)),kn=A.filter(v=>v.status==='work').sort((a,b)=>by(a.last||'',b.last||'')||by(a.added,b.added));
+  if(nw.length&&!plan.some(q=>q.kind==='retry'))plan.push({kind:'new',id:nw[0].id});
+  const nk=plan.some(q=>q.kind==='new'||q.kind==='retry')?1:2;for(const v of kn.slice(0,nk))plan.push({kind:'known',id:v.id});
+  for(const v of IM.videos)if(v.status==='retired'&&!v.reviewed&&addDays(v.retiredOn,10)<=td)plan.push({kind:'review',id:v.id});
+  plan.push({kind:readDay()?'read':'disc'});return plan}
+/* Tonight's plan is rebuilt while no video has been ticked yet and the list changes (first setup, videos added before starting);
+   once a video is ticked it stays as it is. */
+function dayLog(){const td=today(),lg=IM.log[td]||(IM.log[td]={});lg.done=lg.done||{};
+  const sig=IM.videos.map(v=>v.id+':'+v.status).join(','),started=Object.keys(lg.done).some(x=>x.includes(':'));
+  if(!lg.plan||(!started&&lg.sig!==sig)){const keep=lg.plan&&lg.plan.find(q=>q.kind==='read'||q.kind==='disc');lg.plan=buildPlan(td);if(keep)lg.plan[lg.plan.length-1]=keep;lg.sig=sig;
+    /* the plan follows from the videos and the date: saved here only, so it never makes this device look newer than the online copy */
+    try{localStorage.setItem(IMK,JSON.stringify(IM))}catch(e){}}
+  return lg}
+const keyOf=q=>q.kind+(q.id?':'+q.id:'');
+const STEPS3='1. Écoute sans sous-titres (les 2 ou 3 premières minutes suffisent). 2. Revois avec les sous-titres, en lisant à voix haute avec elle. 3. Réécoute sans.';
+/* After an ear-only listen: all = lost 2 sentences at most; most = follows the thread, several sentences missed; little = often lost. Twice "all" in a row retires the video. */
+const RATE={all:'Presque tout',most:'Une bonne partie',little:'Peu'};
+const promoNote=ids=>ids&&ids.length?` « ${ids.map(id=>{const w=vById(id);return w?w.title.replace(/^https?:\/\/(www\.)?/i,'').slice(0,30):''}).join(' », « ')} » sort de la réserve et prend sa place.`:'';
+/* Reading night: a video already seen and waiting in the reserve (beginner first, least read, oldest read). */
+function readCands(){const L=IM.videos.map((v,i)=>({v,i})).filter(x=>x.v.status==='reserve'&&x.v.seen);
+  L.sort((a,b)=>((a.v.level==='deb'?0:1)-(b.v.level==='deb'?0:1))||((a.v.reads||0)-(b.v.reads||0))||(a.v.lastRead||'').localeCompare(b.v.lastRead||'')||(b.i-a.i));return L.map(x=>x.v)}
+function readVid(q){if(q.vid){const w=vById(q.vid);if(w)return w}return readCands()[0]||null}
+function renderTonight(){const el=$('tonight');if(!el)return;const lg=dayLog(),A=active();let h='';
+  if(!IM.videos.length)h+=`<div class="it"><div class="t">Ajoute tes vidéos de travail</div><div class="how">Plus bas, dans « Mes vidéos de travail ». L'appli choisira ensuite chaque soir quoi regarder et comment.</div></div>`;
+  for(const q of lg.plan){const k=keyOf(q),d=lg.done[k],v=q.id?vById(q.id):null;if(q.id&&!v)continue;
+    let t='',tag='',how='',acts='',extra='';
+    if(q.kind==='new'){t=vTitle(v);tag=`nouvelle · ${LVL[v.level]}`;how=STEPS3;acts=`<button class="btn sm pri" data-im="done" data-k="${k}">Fait</button><button class="btn sm" data-im="park" data-k="${k}">Trop dure</button>`}
+    else if(q.kind==='retry'){t=vTitle(v);tag=`à réessayer · mise de côté le ${fmtD(v.parkedOn)}`;how=STEPS3;acts=`<button class="btn sm pri" data-im="done" data-k="${k}">Fait, je la reprends</button><button class="btn sm" data-im="park" data-k="${k}">Toujours trop dure</button>`}
+    else if(q.kind==='known'){const n=v.passes||0,lastR=(v.ratings||[]).slice(-1)[0];t=vTitle(v);tag=`${LVL[v.level]} · ${n} écoute${n>1?'s':''}`;
+      how="Écoute seule, sans regarder l'écran. Une phrase t'échappe ? Regarde-la avec les sous-titres, puis réécoute-la sans. Ensuite, combien as-tu compris ? <strong>Presque tout</strong> = tu as décroché sur 2 phrases au plus."+(lastR==='all'?' La dernière fois : presque tout. Encore une fois et elle sera retirée.':'');
+      acts=Object.entries(RATE).map(([r,l])=>`<button class="btn sm${r==='all'?' pri':''}" data-im="rate" data-r="${r}" data-k="${k}">${l}</button>`).join('')}
+    else if(q.kind==='review'){t=vTitle(v);tag=`écoute de contrôle · retirée le ${fmtD(v.retiredOn)}`;how='Une écoute seule, sans sous-titres. Tu devrais comprendre plus que lorsque tu l’as retirée.';acts=`<button class="btn sm pri" data-im="done" data-k="${k}">Fait</button>`}
+    else if(q.kind==='read'){const rv=readVid(q),nC=readCands().length;t=rv?`Lecture : ${vTitle(rv)}`:'Lecture';tag='10 à 15 min';
+      how=rv?`Une vidéo déjà vue${rv.reads?` (lue ${rv.reads} fois, la dernière le ${fmtD(rv.lastRead)})`:''}. Avec les sous-titres en caractères : écoute en lisant, puis relis seul à voix haute. Si elle n'a que des sous-titres automatiques, change de vidéo ou prends un texte Du Chinese.`:'Un texte avec audio (Du Chinese, transcription de Lazy Chinese) : écoute en lisant, puis relis seul à voix haute.';
+      acts=`<button class="btn sm pri" data-im="done" data-k="${k}">Fait</button>${rv&&nC>1&&!d?`<button class="btn sm" data-im="rnext" data-k="${k}">Une autre vidéo</button>`:''}<button class="btn sm" data-im="swap" data-k="${k}">Plutôt une découverte ce soir</button>`}
+    else if(q.kind==='disc'){t='Découverte';tag='10 à 20 min';how='Une vidéo de niveau débutant jamais vue, regardée une ou deux fois, sans sous-titres sauf si tu décroches.';acts=`<button class="btn sm pri" data-im="done" data-k="${k}">Fait</button><button class="btn sm" data-im="swap" data-k="${k}">Plutôt une lecture ce soir</button>`;
+      extra=lg.kept?`<div class="how" style="margin-top:6px">Gardée dans tes vidéos de travail ✓</div>`:`<div class="row" style="margin:8px 0 0;gap:6px"><input id="dkeep" placeholder="Elle t'a plu ? Son lien ici" aria-label="Lien de la vidéo à garder" autocomplete="off" style="flex:1 1 14em;min-width:0"><button class="btn sm" data-im="keep" data-k="${k}">Garder</button></div>`}
+    if(d){const lab=d.act==='autoretire'?`Retirée ✓ (2 fois de suite presque tout compris).${promoNote(d.promoted)}`:d.act==='retire'?'Retirée ✓':d.act==='park'?`Mise de côté ✓${promoNote(d.promoted)}`:d.r?`Fait ✓ · ${RATE[d.r].toLowerCase()}`:'Fait ✓';
+      acts=`<span class="ok">${esc(lab)}</span><button class="btn sm" data-im="undo" data-k="${k}">Annuler</button>`;
+      if(d.act==='park'&&!(d.promoted&&d.promoted.length))how='Remplace-la : ajoute une vidéo de niveau débutant dans « Mes vidéos de travail ».'}
+    h+=`<div class="it${d?' done':''}"><div class="t">${t} <span class="tag">· ${tag}</span></div><div class="how">${how}</div><div class="acts">${acts}</div>${extra}</div>`}
+  const deb=A.filter(v=>v.level==='deb').length;
+  if(IM.videos.length&&A.length<3&&!IM.videos.some(v=>v.status==='reserve'))h+=`<div class="it"><div class="tip">Tu as ${A.length} vidéo${A.length>1?'s':''} de travail : ajoutes-en une de niveau <strong>${deb<2?'débutant':'low intermediate'}</strong> dans « Mes vidéos de travail ».</div></div>`;
+  h+=`<div class="it"><div class="how">Nouveaux mots : dans Anki, avec l'audio et le ton.</div></div>`;
+  el.innerHTML=`<div class="tn">${h}</div>`}
+function imAct(act,k,r){const lg=dayLog(),q=lg.plan.find(x=>keyOf(x)===k);if(!q)return;const v=q.id?vById(q.id):null,td=today();
+  if(act==='undo'){const d=lg.done[k],tv=v||(d&&d.vid?vById(d.vid):null);if(d&&d.prev&&tv){for(const x of Object.keys(tv))delete tv[x];Object.assign(tv,JSON.parse(JSON.stringify(d.prev)))}
+    for(const id of(d&&d.promoted)||[]){const w=vById(id);if(w&&(w.status==='new'||w.status==='work')){w.seen=w.status==='work';w.status='reserve'}}
+    delete lg.done[k];saveIM();return}
+  if(act==='swap'){q.kind=q.kind==='read'?'disc':'read';delete lg.done[k];saveIM();return}
+  if(act==='rnext'&&q.kind==='read'&&!lg.done[k]){const C=readCands();if(C.length<2)return;const i=C.indexOf(readVid(q));q.vid=C[(i+1)%C.length].id;saveIM();return}
+  if(act==='done'&&q.kind==='read'){if(lg.done[k])return;const w=readVid(q),e={act:'done',prev:w?JSON.parse(JSON.stringify(w)):null};
+    if(w){e.vid=w.id;q.vid=w.id;w.reads=(w.reads||0)+1;w.lastRead=td}lg.done[k]=e;saveIM();return}
+  if(act==='keep'){const inp=$('dkeep'),title=inp?inp.value.trim():'';if(!title||lg.kept)return;
+    const w={id:newId(),title:title.slice(0,300),level:'deb',status:'work',seen:true,added:td,passes:1,last:td};
+    if(active().length>=MAXA)w.status='reserve';IM.videos.push(w);lg.kept=w.title;if(!lg.done[k])lg.done[k]={act:'done',prev:null};saveIM();return}
+  if(lg.done[k])return;const prev=v?JSON.parse(JSON.stringify(v)):null,entry={act,prev};
+  if(act==='done'){if(v){if(q.kind==='review')v.reviewed=true;else{v.passes=(v.passes||0)+1;v.last=td;if(v.status!=='work'){v.status='work';v.parkedOn=''}}}}
+  else if(act==='rate'&&v&&RATE[r]){const before=(v.ratings||[]).slice(-1)[0];v.ratings=(v.ratings||[]).concat(r).slice(-5);v.passes=(v.passes||0)+1;v.last=td;entry.r=r;
+    if(r==='all'&&before==='all'){v.status='retired';v.retiredOn=td;v.reviewed=false;entry.act='autoretire';entry.promoted=rebalance()}}
+  else if(act==='retire'&&v){v.status='retired';v.retiredOn=td;v.reviewed=false;v.passes=(v.passes||0)+1;v.last=td;entry.promoted=rebalance()}
+  else if(act==='park'&&v){v.status='parked';v.parkedOn=td;entry.promoted=rebalance()}
+  else return;
+  lg.done[k]=entry;saveIM()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-im]');if(b)imAct(b.dataset.im,b.dataset.k,b.dataset.r)});
+/* ---------- my working videos ---------- */
+function vStatus(v){const lr=(v.ratings||[]).slice(-1)[0];
+  return v.status==='new'?'Nouvelle : à faire en 3 étapes':v.status==='work'?`En cours · ${v.passes||0} écoute${(v.passes||0)>1?'s':''}${v.last?', la dernière le '+fmtD(v.last):''}${lr?' · '+RATE[lr].toLowerCase():''}`:
+  v.status==='reserve'?(v.seen?'Déjà vue · ':'Nouvelle · ')+'attend une place':
+  v.status==='parked'?`Trop dure pour l'instant · revient le ${fmtD(addDays(v.parkedOn,30))}`:v.reviewed?`Terminée · retirée le ${fmtD(v.retiredOn)}, contrôle fait`:`Retirée le ${fmtD(v.retiredOn)} · écoute de contrôle le ${fmtD(addDays(v.retiredOn,10))}`}
+let delAsk='';
+function renderVids(){const el=$('vlist');if(!el)return;const grp=[['Vidéos de travail',v=>v.status==='new'||v.status==='work'],['En réserve, dans l’ordre',v=>v.status==='reserve'],['Mises de côté',v=>v.status==='parked'],['Retirées',v=>v.status==='retired']];let h='';
+  for(const[name,f]of grp){const L=IM.videos.filter(f);if(!L.length)continue;h+=`<h3>${name} (${L.length})</h3>`+L.map((v,i)=>`<div class="v"><div><div class="t">${v.status==='reserve'?(i+1)+'. ':''}${vTitle(v)}</div><div class="st">${LVL[v.level]} · ${esc(vStatus(v))}</div></div><button class="btn sm" data-vdel="${v.id}">${delAsk===v.id?'Confirmer ?':'Supprimer'}</button></div>`).join('')}
+  el.innerHTML=h?`<div class="vl">${h}</div>`:'<p class="small">Aucune vidéo pour l’instant.</p>'}
+$('vlist').addEventListener('click',e=>{const b=e.target.closest('[data-vdel]');if(!b)return;const id=b.dataset.vdel;
+  if(delAsk!==id){delAsk=id;renderVids();setTimeout(()=>{if(delAsk===id){delAsk='';renderVids()}},4000);return}
+  delAsk='';IM.videos=IM.videos.filter(v=>v.id!==id);rebalance();saveIM()});
+$('vadd').onsubmit=e=>{e.preventDefault();const title=$('vtitle').value.trim();if(!title){$('vmsg').textContent='Indique un titre ou un lien.';return}
+  const td=today(),st=$('vstate').value,v={id:newId(),title:title.slice(0,300),level:$('vlvl').value,status:st,seen:st==='work',added:td,passes:0,last:''};
+  const full=active().length>=MAXA;if(full)v.status='reserve';IM.videos.push(v);const lg=IM.log[td];
+  /* a new video added this evening joins tonight's plan if there is room; a video already seen waits for its turn */
+  if(!full&&v.status==='new'&&lg&&lg.plan&&lg.plan.some(q=>q.id&&vById(q.id))&&!lg.plan.some(q=>q.kind==='new'||q.kind==='retry'))lg.plan.splice(lg.plan.findIndex(q=>!q.id),0,{kind:'new',id:v.id});
+  $('vtitle').value='';$('vmsg').textContent=full?`« ${title.slice(0,60)} » ajoutée à la réserve : elle entrera dès qu'une place se libère.`:`« ${title.slice(0,60)} » ajoutée.`;saveIM()};
+
+/* ---------- tabs & keys ---------- */
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;cancelAdv();document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.t);if(b.dataset.t==='suivi'){renderSuivi();fillCheckin()}if(b.dataset.t==='plan'){renderTonight();renderVids();renderJalons();renderGlist()}if(b.dataset.t==='prod'&&!R.cur&&!R.over)resetProd(false);if(b.dataset.t==='prod'&&R.mode==='mem'&&R.cur)drawFig($('rfig'),R.cur.k)};
+document.addEventListener('keydown',e=>{if($('ecoute').hidden||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key===' '){e.preventDefault();$('play').click();return}
+  if(e.key==='Enter'&&!$('next').hidden){e.preventDefault();$('next').click();return}
+  if(/^[1-4]$/.test(e.key)&&!P.done&&P.cur&&P.lvl===0){if(P.cur.pair.includes(e.key))answer(e.key);return}
+  if(/^[1-4]$/.test(e.key)&&!P.done&&P.cur&&P.lvl===4){answer(e.key);return}
+  if(/^[0-5]$/.test(e.key)&&!P.done&&P.cur&&P.lvl<3){const d=e.key==='5'?'0':e.key;if(P.lvl===1?/[1-4]/.test(d):/[0-4]/.test(d))answer(d);return}
+  if(/^[0-5]$/.test(e.key)&&!P.done&&P.cur){const d=e.key==='5'?'0':e.key;if(!P.first){if(/[1-4]/.test(d))P.first=d}else{const k=P.first+d;P.first='';if(PKEYS.includes(k))answer(k)}}});
+const ro=new ResizeObserver(()=>{if(P.done&&P.cur)drawFig($('pfig'),P.cur.k);if(R.cur&&$('rfig').innerHTML)drawFig($('rfig'),R.cur.k)});ro.observe($('pfig'));
+renderSuivi();fillCheckin();renderStatus();renderTonight();renderVids();renderRem();renderJalons();
+initOreille();
+/* ---------- Voice check: the pitch of his own recordings ----------
+   Pages cannot open the microphone, so he records with the phone's recorder and hands the file over. Everything is
+   measured here, on the phone: decode, resample to 8 kHz, pitch by YIN every 10 ms, cut into words at the pauses and
+   into syllables at the dip between them, then place each syllable on a 1–5 scale of his own voice (from the weekly
+   calibration) and compare its start and direction with the expected shape of the tone. */
+const VK='tons-voix';let VX={cur:null,hist:[],updated:0};
+try{VX=Object.assign(VX,JSON.parse(localStorage.getItem(VK)||'{}'))}catch(e){}
+function saveVX(){VX.updated=Date.now();try{localStorage.setItem(VK,JSON.stringify(VX))}catch(e){}
+  if(db){const b=JSON.parse(JSON.stringify(VX));chain=chain.then(()=>db.doc('meta/voix').set(b)).catch(()=>{})}}
+const vMed=a=>{const b=[...a].sort((u,v)=>u-v);return b.length?b[b.length>>1]:NaN};
+const vPc=(a,p)=>{const b=[...a].sort((u,v)=>u-v);return b[Math.min(b.length-1,Math.max(0,Math.round(p*(b.length-1))))]};
+const vSt=f=>12*Math.log2(f/100),vHz=s=>Math.round(100*Math.pow(2,s/12)),f1=n=>(Math.round(n*10)/10).toFixed(1).replace('.',',');
+async function vxDecode(file){const ac=(typeof tpCtx==='function'&&tpCtx())||new (window.AudioContext||window.webkitAudioContext)();
+  const ab=await new Promise((res,rej)=>{file.arrayBuffer().then(buf=>{const p=ac.decodeAudioData(buf,res,rej);if(p&&p.catch)p.catch(rej)},rej)});
+  const sr=8000,n=Math.max(1,Math.ceil(ab.duration*sr));let x;
+  try{const oc=new OfflineAudioContext(1,n,sr),src=oc.createBufferSource();src.buffer=ab;src.connect(oc.destination);src.start();x=(await oc.startRendering()).getChannelData(0)}
+  catch(e){const y=ab.getChannelData(0),r=ab.sampleRate/sr;x=new Float32Array(n);for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.floor(i*r);j<Math.floor((i+1)*r)&&j<y.length;j++){s+=y[j];c++}x[i]=c?s/c:0}}
+  return{x,sr,dur:ab.duration}}
+function vxTrack(x,sr){const W=Math.round(sr*0.04),H=Math.round(sr*0.01),tmin=Math.floor(sr/500),tmax=Math.ceil(sr/70),d=new Float32Array(tmax+2),E=[],F=[],C=[],Z=[];
+  for(let i=0;i+W+tmax<x.length;i+=H){let e=0,zc=0;for(let j=0;j<W;j++){e+=x[i+j]*x[i+j];if(j&&(x[i+j]>=0)!==(x[i+j-1]>=0))zc++}Z.push(zc/W);E.push(10*Math.log10(e/W+1e-10));F.push(0);C.push(0)}
+  const Es=[...E].sort((a,b)=>a-b),floor=Es[Math.floor(Es.length*0.1)]??-100,peak=Es[Math.floor(Es.length*0.995)]??0,thr=Math.max(floor+8,peak-35);
+  for(let f=0;f<E.length;f++){if(E[f]<thr+10)continue;const i=f*H;let cum=0;d[0]=1;
+    for(let t=1;t<=tmax+1;t++){let s=0;for(let j=0;j<W;j++){const v=x[i+j]-(x[i+j+t]||0);s+=v*v}cum+=s;d[t]=cum?s*t/cum:1}
+    let tau=-1;for(let t=tmin;t<=tmax;t++){if(d[t]<0.15){while(t+1<=tmax&&d[t+1]<d[t])t++;tau=t;break}}
+    if(tau<0){let b=1,bt=-1;for(let t=tmin;t<=tmax;t++)if(d[t]<b){b=d[t];bt=t}if(b<0.3)tau=bt;else if(b<0.5&&bt>0)C[f]=sr/bt}
+    if(tau>0){const a=d[tau-1],b=d[tau],c=d[tau+1],den=a-2*b+c,p=den?0.5*(a-c)/den:0;F[f]=sr/(tau+(Math.abs(p)<1?p:0))}}
+  /* clean octave slips: drop points far from the local median */
+  const S=F.map(f=>f?vSt(f):NaN);for(let f=0;f<S.length;f++){if(isNaN(S[f]))continue;const w=[];for(let k=f-4;k<=f+4;k++)if(k>=0&&k<S.length&&!isNaN(S[k]))w.push(S[k]);if(w.length>=3&&Math.abs(S[f]-vMed(w))>5)F[f]=0}
+  /* breathy or creaky stretches (a falling 4th or a low 3rd often end like that): take the weaker guesses that carry on
+     smoothly from a sure point, in both directions */
+  for(let pass=0;pass<2;pass++){const st=pass?-1:1;for(let f=pass?S.length-1:0;f>=0&&f<S.length;f+=st){const q=f-st;if(F[f]||!C[f]||q<0||q>=S.length||!F[q])continue;if(Math.abs(vSt(C[f])-vSt(F[q]))<=1.5)F[f]=C[f]}}
+  return{E,F,Z,thr,hop:H/sr}}
+/* inside each word, keep pitch only where it is within 28 dB of the word's loudest point */
+function vxClean(T,S){for(const z of S){let m=-200;for(let f=z[0];f<=z[1];f++)m=Math.max(m,T.E[f]);for(let f=z[0];f<=z[1];f++)if(T.E[f]<m-28)T.F[f]=0;z.m=m}return S}
+function vxSegs(T,gap){const seg=[];let s=-1;for(let f=0;f<=T.E.length;f++){if(f<T.E.length&&T.E[f]>=T.thr){if(s<0)s=f}else if(s>=0){seg.push([s,f-1]);s=-1}}
+  const g=Math.round(gap/T.hop),m=[];for(const z of seg){if(m.length&&z[0]-m[m.length-1][1]<=g)m[m.length-1][1]=z[1];else m.push([...z])}
+  return m.filter(z=>{let v=0;for(let f=z[0];f<=z[1];f++)if(T.F[f])v++;return(z[1]-z[0]+1)*T.hop>=0.15&&v>=4})}
+const vVoiced=(T,a,b)=>{const o=[];for(let f=a;f<=b;f++)if(T.F[f])o.push({f,s:vSt(T.F[f])});return o};
+/* scale of his voice used for judging: at least his speaking zone, at most his comfortable glide zone */
+/* 5 = his tone 1 (妈). 1 = the bottom of his range: between the bottom of his 马 and the bottom of his glides, since a learner's
+   isolated 马 often stays above his real low (Ahmed's 马 sat at 118–135 Hz while his glides and his words went down to ~100 Hz) */
+function vxScale(c){if(!c)return null;if(c.t1!=null&&c.t3!=null&&c.t1-c.t3>=4){const lo=c.lo!=null&&c.lo<c.t3?(c.lo+c.t3)/2:c.t3;return{lo,hi:c.t1}}const sp=c.hi-c.lo;let lo=c.lo+0.15*sp,hi=c.hi-0.15*sp;if(c.slo!=null)lo=Math.min(lo,c.slo);if(c.shi!=null)hi=Math.max(hi,c.shi);return hi-lo>=3?{lo,hi}:{lo:c.lo,hi:c.hi}}
+async function vxCalib(file){const{x,sr}=await vxDecode(file),T=vxTrack(x,sr),S=vxClean(T,vxSegs(T,0.3));
+  /* glides come first, then 妈 麻 马 骂: with at least 5 pieces the last 4 are the syllables (a long 马 is not a glide) */
+  const dur=z=>(z[1]-z[0]+1)*T.hop,four=S.length>=5&&S.slice(-4).every(z=>dur(z)<1.3);
+  const gl=four?S.slice(0,-4).filter(z=>dur(z)>=0.6):S.filter(z=>dur(z)>=0.9),sy=four?S.slice(-4):S.filter(z=>dur(z)<0.9);
+  const vs=z=>vVoiced(T,z[0],z[1]).map(o=>o.s);let lo,hi;
+  if(gl.length){const L=gl.map(vs).filter(a=>a.length>=10);if(!L.length)return null;lo=vMed(L.map(a=>vPc(a,0.05)));hi=vMed(L.map(a=>vPc(a,0.95)))}
+  else{const a=S.flatMap(vs);if(a.length<10)return null;lo=vPc(a,0.05);hi=vPc(a,0.95)}
+  const sp=sy.flatMap(vs),m1=four?vs(sy[0]):[],m3=four?vs(sy[2]):[];
+  /* his own tone 1 (妈) and the bottom of his tone 3 (马): the heights the tones are judged against */
+  const t1=m1.length>=5?vMed(m1):null,t3=m3.length>=5?vPc(m3,0.1):null;
+  return{date:today(),lo,hi,slo:sp.length>=8?vPc(sp,0.1):null,shi:sp.length>=8?vPc(sp,0.9):null,t1,t3,ng:gl.length,ns:sy.length}}
+/* cut between the two syllables, inside the voiced span (the word may start with a hiss such as x- or sh-): a stretch
+   without pitch that is a consonant (a clear drop in loudness, or a hiss), not a creak where the voice fades out */
+function vxCut(T,z){let a=z[0],b=z[1];while(a<b&&!T.F[a])a++;while(b>a&&!T.F[b])b--;const m=z.m??Math.max(...T.E.slice(z[0],z[1]+1));let eb=z[1];while(eb>b&&T.E[eb]<m-28)eb--;b=eb;const n=b-a,lo=a+Math.round(0.2*n),hi=a+Math.round(0.75*n),mid=a+n/2;
+  const loud=(u,v)=>{let m=-200;for(let f=Math.max(a,u);f<=Math.min(b,v);f++)if(T.F[f]&&T.E[f]>m)m=T.E[f];return m};
+  const dip=(u,v)=>{let m=200;for(let f=u;f<=v;f++)m=Math.min(m,T.E[f]);return Math.min(loud(u-12,u-1),loud(v+1,v+12))-m};
+  let best=null,run=-1;
+  for(let f=lo;f<=hi+1;f++){if(f<=hi&&!T.F[f]){if(run<0)run=f}else if(run>=0){const len=f-run,m=run+(len>>1);let zc=0;for(let k=run;k<f;k++)zc+=T.Z[k];if(len>=3&&(dip(run,f-1)>=10||zc/len>=0.18)){const sc=len-Math.abs(m-mid)/(n||1)*4;if(!best||sc>best.sc)best={m,sc}}run=-1}}
+  if(best)return best.m;
+  /* no consonant between them (m-, n-, l-, w-, y-, r-): the voice glides from one tone into the next. Find the steepest
+     pitch move and cut where it begins (a 1 sliding down into a 3); if that lands too early, the move belongs to the first
+     syllable (a falling 4) and the cut goes where it ends */
+  const st=f=>T.F[f]?vSt(T.F[f]):NaN,sl=f=>{const x=st(f-2),y=st(f+2);return isNaN(x)||isNaN(y)?0:(y-x)/4};
+  let g=-1,gm=0;for(let f=a+Math.round(0.15*n);f<=b-Math.round(0.15*n);f++){const v=Math.abs(sl(f));if(v>gm){gm=v;g=f}}
+  if(g<0||gm<0.25)return Math.round(mid);
+  const sg=Math.sign(sl(g)),on=f=>sl(f)*sg>=0.3*gm;let o=g;while(o>a&&on(o-1))o--;
+  if(o>=a+0.3*n)return Math.min(hi,o);let e=g;while(e<b&&on(e+1))e++;return Math.max(lo,Math.min(hi,e))}
+/* squared error of the best parabola through a run of pitch points */
+function vQerr(P){const n=P.length,x0=P[0].f;let S=[0,0,0,0,0],R=[0,0,0];for(const o of P){const x=o.f-x0,y=o.s;let p=1;for(let k=0;k<5;k++){S[k]+=p;if(k<3)R[k]+=p*y;p*=x}}
+  const M=[[S[0],S[1],S[2],R[0]],[S[1],S[2],S[3],R[1]],[S[2],S[3],S[4],R[2]]];
+  for(let c=0;c<3;c++){let r=c;for(let k=c+1;k<3;k++)if(Math.abs(M[k][c])>Math.abs(M[r][c]))r=k;[M[c],M[r]]=[M[r],M[c]];if(Math.abs(M[c][c])<1e-9)return 1e9;for(let k=0;k<3;k++)if(k!==c){const q=M[k][c]/M[c][c];for(let j=c;j<4;j++)M[k][j]-=q*M[c][j]}}
+  const w=[M[0][3]/M[0][0],M[1][3]/M[1][1],M[2][3]/M[2][2]];let e=0;for(const o of P){const x=o.f-x0,d=o.s-(w[0]+w[1]*x+w[2]*x*x);e+=d*d}return e}
+/* start and end of a syllable, leaving out its first and last 10 % where the voice glides in from or out to its neighbours */
+function vxFeat(pts,lv){if(pts.length<3)return null;const L0=pts.map(o=>lv(o.s)),c=Math.floor(L0.length*0.1),L=L0.length-2*c>=3?L0.slice(c,L0.length-c):L0,n=L.length,q=Math.max(1,Math.round(n*0.3)),avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  return{s:avg(L.slice(0,q)),e:avg(L.slice(-q)),mn:Math.min(...L),mx:Math.max(...L),m:avg(L)}}
+/* expected shape from shape(k) (the drawing he already sees): judge the start zone and the direction */
+function vxJudge(exp,t,M,last){if(!M)return{ok:null,msg:'pas assez de voix mesurée'};const a=exp[0],b=exp[exp.length-1],s=M.s,e=M.e;
+  /* a full 3 at the end: judged on how low it sits (its start blends with the syllable before) */
+  if(exp.length===3)return M.m<=2.8&&M.mn<=2.3?{ok:true,msg:`part de ${f1(s)}, descend à ${f1(M.mn)}`}:{ok:false,msg:M.m>2.8?`reste trop haut (${f1(M.m)} en moyenne) : le ton 3 doit aller tout en bas`:`ne descend qu'à ${f1(M.mn)} : le ton 3 doit aller tout en bas`};
+  /* a half 3 before another syllable: low all along */
+  if(a<=2&&M.m>2.6)return{ok:false,msg:`reste à ${f1(M.m)} en moyenne : trop haut, le ton ${t} reste en bas`};
+  if(a>=4&&s<3.3)return{ok:false,msg:`démarre à ${f1(s)} : trop bas, le ton ${t} démarre tout en haut`};
+  if(a===3&&(s<1.8||s>4.1))return{ok:false,msg:`démarre à ${f1(s)} : ${s>4.1?'trop haut':'trop bas'}, le ton ${t} part du milieu`};
+  const dx=b-a,dm=e-s;
+  if(dx>=2&&dm<0.5)return{ok:false,msg:`monte de ${f1(Math.max(0,dm))} seulement : il doit monter nettement`};
+  if(dx<=-2&&-dm<(b>=3||!last?0.5:0.8))return{ok:false,msg:`descend de ${f1(Math.max(0,-dm))} seulement : il doit chuter nettement`};
+  if(dx===0&&a>=4&&(Math.abs(dm)>1.3||e<3.2))return{ok:false,msg:dm<0?`retombe à ${f1(e)} : il doit rester plat, en haut`:`bouge de ${f1(dm)} : il doit rester plat`};
+  if(a<=2&&dx<0&&dm>0.6)return{ok:false,msg:`remonte à ${f1(e)} : devant une autre syllabe, il reste en bas`};
+  return{ok:true,msg:`${f1(s)} → ${f1(e)}`}}
+/* the words to check: today's Production words, the ones he marked « À revoir » first, then a few he marked right */
+function vxList(max){const it=MLOG.day===today()?MLOG.items:[],seen=new Set(),bad=[],good=[];
+  for(let i=it.length-1;i>=0;i--){const x=it[i];if(seen.has(x.h))continue;seen.add(x.h);const k=x.k||Object.keys(WORDS).find(k=>WORDS[k].some(w=>w.h===x.h));if(!k)continue;(x.ok?good:bad).push({h:x.h,py:x.py,k,ok:x.ok})}
+  const sh=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);const out=bad.slice(0,Math.ceil(max/2));for(const x of sh(good)){if(out.length>=max)break;out.push(x)}
+  for(const x of bad.slice(Math.ceil(max/2))){if(out.length>=max)break;out.push(x)}return out}
+let VL=[];
+async function vxCheck(file,list){const{x,sr}=await vxDecode(file),T=vxTrack(x,sr),N=list.length;let S=null,found=0;
+  for(const g of[0.35,0.3,0.45,0.25,0.55,0.2,0.7]){const s=vxSegs(T,g);if(s.length===N){S=s;break}if(!found||Math.abs(s.length-N)<Math.abs(found-N))found=s.length}
+  if(!S)return{err:found,N};vxClean(T,S);
+  let sc=vxScale(VX.cur),self=false;if(!sc){const a=S.flatMap(z=>vVoiced(T,z[0],z[1]).map(o=>o.s));sc={lo:vPc(a,0.05),hi:vPc(a,0.95)};self=true}
+  const lv=vxLv(sc);
+  const rows=list.map((w,i)=>vxRow(T,S[i],w,lv));
+  return{rows,self,sc}}
+
+const VXV=[[0.3,1],[-0.3,1],[0,0.88],[0,1.12],[0.3,0.88],[-0.3,1.12],[0.3,1.12],[-0.3,0.88]];
+function vxWarp(M,a,b){if(!M)return M;const o={...M},f=v=>3+a+b*(v-3);for(const k of['s0','s','h','e','m','mn','mx'])if(typeof o[k]==='number')o[k]=f(o[k]);if(M.L)o.low=M.L.filter(v=>f(v)<=2.3).length/M.L.length;return o}
+function vxRobust(fn,M){const base=fn(M);if(base.ok===null)return base;for(const[a,b]of VXV){const r=fn(vxWarp(M,a,b));if(r.ok!==null&&r.ok!==base.ok)return{ok:null,edge:true,msg:`à la limite, je ne tranche pas : ${base.ok?r.msg:base.msg}`}}return base}
+const vxLv=sc=>st=>Math.max(0.5,Math.min(5.5,1+4*(st-sc.lo)/((sc.hi-sc.lo)||1)));
+function vxRow(T,z,w,lv){const c=vxCut(T,z),[[fa,ta],[fb,tb]]=shape(w.k),p1=vVoiced(T,z[0],c-1),p2=vVoiced(T,c+1,z[1]);
+  const j1=vxRobust(M=>vxJudge(fa,ta,M),vxFeat(p1,lv)),j2=w.k[1]==='0'?{ok:null,msg:'neutre : pas jugé'}:vxRobust(M=>vxJudge(fb,tb,M,true),vxFeat(p2,lv));
+  const ok=j1.ok===false||j2.ok===false?false:j1.ok===null||(j2.ok===null&&w.k[1]!=='0')?null:true;
+  return{...w,j1,j2,ok,curve:vVoiced(T,z[0],z[1]).map(o=>[(o.f-z[0])/Math.max(1,z[1]-z[0]),lv(o.s)]),cut:(c-z[0])/Math.max(1,z[1]-z[0])}}
+/* one word, recorded right after the model during the series: the loudest stretch of voice is the word */
+async function vxCheckOne(file,w){const sc=vxScale(VX.cur);if(!sc)return{err:'cal'};const{x,sr}=await vxDecode(file),T=vxTrack(x,sr);
+  let S=vxSegs(T,0.35);if(!S.length)S=vxSegs(T,0.2);if(!S.length)return{err:'vide'};vxClean(T,S);
+  const nv=z=>{let v=0;for(let f=z[0];f<=z[1];f++)if(T.F[f])v++;return v};const z=S.reduce((a,b)=>nv(b)>nv(a)?b:a);
+  return{row:vxRow(T,z,w,vxLv(sc))}}
+const vxRowHTML=(w,i)=>`<div class="vrow ${w.ok===null?'unk':w.ok?'ok':'ko'}"><div><span class="mz">${esc(w.h)}</span> ${esc(w.py||'')} · ${lab(w.k)} <b>${w.ok===null?'?':w.ok?'✓':'✗'}</b></div>
+        <div class="small">1re : ${esc(w.j1.msg)}${w.k[1]!=='0'?` · 2e : ${esc(w.j2.msg)}`:''}</div><div class="vfig" data-i="${i}">${vxSvg(w,null)}</div></div>`;
+/* the native model's curve, on the speaker's own fixed scale (186–394 Hz) */
+const VNAT={};
+async function vxNative(h){if(h in VNAT)return VNAT[h];VNAT[h]=null;try{if(!(TP.widx&&TP.wbuf&&TP.widx.off[h]))return null;const o=TP.widx.off[h];
+  const{x,sr}=await vxDecode({arrayBuffer:async()=>TP.wbuf.slice(o[0],o[0]+o[1])}),T=vxTrack(x,sr),S=vxSegs(T,0.3);if(!S.length)return null;
+  const z=[S[0][0],S[S.length-1][1]],lo=vSt(186),hi=vSt(394);VNAT[h]=vVoiced(T,z[0],z[1]).map(o=>[(o.f-z[0])/Math.max(1,z[1]-z[0]),Math.max(0.5,Math.min(5.5,1+4*(o.s-lo)/(hi-lo)))])}catch(e){}return VNAT[h]}
+function vxSvg(r,nat){const W=300,H=110,pad=22,X=t=>pad+t*(W-2*pad),Y=v=>H-12-(v-1)*(H-24)/4;let g='';
+  for(let v=1;v<=5;v++)g+=`<line x1="${pad}" x2="${W-pad}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="4" y="${Y(v)+4}" font-size="10" fill="var(--mut)">${v}</text>`;
+  const[[fa],[fb]]=shape(r.k),seg=(arr,x0,x1)=>arr.map((v,i)=>`${X(x0+(x1-x0)*i/Math.max(1,arr.length-1))},${Y(v)}`).join(' ');
+  g+=`<polyline points="${seg(fa,0.04,0.46)}" fill="none" stroke="var(--mut)" stroke-width="2" stroke-dasharray="4 4" opacity=".6"/>`;
+  if(r.k[1]!=='0')g+=`<polyline points="${seg(fb,0.54,0.96)}" fill="none" stroke="var(--mut)" stroke-width="2" stroke-dasharray="4 4" opacity=".6"/>`;
+  if(nat&&nat.length)g+=`<polyline points="${nat.map(p=>`${X(p[0])},${Y(p[1])}`).join(' ')}" fill="none" stroke="var(--t2)" stroke-width="2" opacity=".75"/>`;
+  g+=`<line x1="${X(r.cut)}" x2="${X(r.cut)}" y1="8" y2="${H-8}" stroke="var(--line)" stroke-dasharray="2 3"/>`;
+  let path='',prev=-1;for(const p of r.curve){path+=(prev<0||p[0]-prev>0.08?'M':'L')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)+' ';prev=p[0]}
+  return`<svg viewBox="0 0 ${W} ${H}" class="vsvg" role="img" aria-label="Ta courbe pour ${esc(r.h)}">${g}<path d="${path}" fill="none" stroke="var(--t4)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+function vxCalText(){const c=VX.cur;if(!c)return'Pas encore étalonnée : l\'appli prendra comme échelle l\'enregistrement de ta série lui-même, c\'est moins précis.';
+  const span=c.hi-c.lo,sp=c.slo!=null?c.shi-c.slo:null;
+  return`Ta voix (étalonnée le ${frDate(c.date)}) : de <b>${vHz(c.lo)} à ${vHz(c.hi)} Hz</b>, soit ${Math.round(span)} demi-tons en glissade${sp!=null?`. Quand tu dis 妈 麻 马 骂 : ${vHz(c.slo)} à ${vHz(c.shi)} Hz, ${Math.round(sp)} demi-tons, soit <b>${Math.round(100*sp/span)} %</b> de ton étendue`:''}.`+
+    (VX.hist.length>1?` <span class="small">Avant : ${VX.hist.slice(-4,-1).map(h=>`${frDate(h.date).replace(/ \d{4}$/,'')} ${Math.round(h.hi-h.lo)} dt${h.slo!=null?' / '+Math.round(100*(h.shi-h.slo)/(h.hi-h.lo))+' %':''}`).join(' · ')}</span>`:'')}
+function vxRender(){if(!$('vbox'))return;$('vcalst').innerHTML=vxCalText();VL=vxList(10);
+  $('vlist').innerHTML=VL.length?`<ol class="vlst">${VL.map(w=>`<li><span class="mz">${esc(w.h)}</span> <span class="small">${esc(w.py)}</span></li>`).join('')}</ol>`:'<p class="small">Fais d\'abord ta série de Production : la liste se remplit avec les mots du jour.</p>';
+  $('vgo').hidden=!VL.length}
+async function vxOnCal(e){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;$('vcalmsg').textContent='Analyse…';
+  try{const c=await vxCalib(f);if(!c){$('vcalmsg').textContent='Je n\'ai pas trouvé assez de voix dans cet enregistrement. Réessaie un peu plus près du téléphone.';return}
+    VX.cur=c;VX.hist=(VX.hist||[]).filter(h=>h.date!==c.date).concat([c]).slice(-30);saveVX();
+    $('vcalmsg').textContent=c.ng?`${c.ng} glissade${c.ng>1?'s':''} et ${c.ns} syllabe${c.ns>1?'s':''} trouvées.`:'Je n\'ai pas reconnu de glissade (il faut au moins 1 seconde d\'un trait) : étendue estimée sur tout l\'enregistrement.';vxRender()}
+  catch(err){$('vcalmsg').textContent='Fichier illisible. Utilise l\'enregistreur du téléphone (format m4a ou mp3).'}}
+async function vxOnCheck(e){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!VL.length)return;const list=VL.slice();$('vres').innerHTML='<p class="small">Analyse…</p>';
+  try{const r=await vxCheck(f,list);
+    if(r.err!=null){$('vres').innerHTML=`<p class="tip"><b>J'ai trouvé ${r.err} mot${r.err>1?'s':''} au lieu de ${r.N}.</b> Vérifie que tu as dit toute la liste, dans l'ordre, avec une bonne seconde de silence entre chaque mot, puis recommence.</p>`;return}
+    let ok=0,n=0;for(const w of r.rows)if(w.ok!==null){n++;if(w.ok)ok++;record('pchk',w.k,w.ok)}
+    const man=list.filter(w=>w.ok).length;
+    $('vres').innerHTML=`<p class="note" style="margin:8px 0"><b>D'après ta courbe : ${ok} / ${n} justes.</b> Ta note pendant la série, sur ces mêmes mots : ${man} / ${list.length}.${r.self?' <span class="small">Échelle prise sur cet enregistrement : fais l\'étalonnage pour un verdict plus juste.</span>':''}</p>`+
+      r.rows.map(vxRowHTML).join('')+
+      `<p class="small">Trait épais : ta voix. Pointillés : la forme attendue. Trait fin : le modèle natif, quand il existe. Échelle de 1 (ton bas) à 5 (ton haut).</p>`;
+    r.rows.forEach(async(w,i)=>{const nat=await vxNative(w.h);if(nat){const el=document.querySelector(`.vfig[data-i="${i}"]`);if(el)el.innerHTML=vxSvg(w,nat)}})}
+  catch(err){$('vres').innerHTML='<p class="tip">Fichier illisible. Utilise l\'enregistreur du téléphone (format m4a ou mp3).</p>'}}
+/* ---------- single tones: each tone alone, judged on its whole shape (the citation form) ---------- */
+const T1K='tons-seuls';let T1H={};try{T1H=JSON.parse(localStorage.getItem(T1K)||'{}')}catch(e){}
+const T1={x:null,tries:{}};
+const t1Val=t=>{const a=T1H[t]||[];return a.length>=3&&a.slice(-3).every(Boolean)};
+function t1Pick(){const L=TP.idx?TP.idx.syl:[{s:'ma',h:['妈','麻','马','骂'],p:['mā','má','mǎ','mà'],fb:true}];let x;do{x=L[Math.floor(Math.random()*L.length)]}while(L.length>1&&T1.x&&x.s===T1.x.s);T1.x=x;T1.tries={}}
+function t1Render(){if(!T1.x)t1Pick();const x=T1.x,ok=[1,2,3,4].filter(t1Val).length;
+  $('t1sum').textContent=ok===4?'les 4 sont validés':`${ok} / 4 validés, à faire avant les paires`;$('t1syl').textContent=`Syllabe : ${x.s}`;
+  $('t1rows').innerHTML=[1,2,3,4].map(t=>{let run=0;for(let i=(T1H[t]||[]).length-1;i>=0&&T1H[t][i];i--)run++;
+    return`<div class="vrow" id="t1r${t}"><div><b>Ton ${t}</b> · <span class="mz">${esc(x.h[t-1])}</span> ${esc(x.p[t-1])} · <span class="small">${t1Val(t)?'✓ validé':`${Math.min(run,3)} / 3 de suite`}</span></div>
+      <div class="row" style="margin:4px 0"><button class="btn" data-t1p="${t}">Écouter</button><label class="btn" for="t1f${t}">🎙 ${T1.tries[t]?'Réessayer':'Enregistrer'}</label><input type="file" id="t1f${t}" data-t1="${t}" accept="audio/*" capture style="display:none"></div><div class="t1res">${t1BestHTML(t,true)}</div></div>`}).join('')}
+const t1Best=t=>VX.best&&VX.best[t];
+function t1BestHTML(t,alone){const b=t1Best(t);if(!b)return'';const d=b.d?new Date(b.d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'}):'';
+  return`<p class="small">Trait fin vert : ton dernier essai réussi${d?` (${d}${b.n?', '+esc(b.n):''})`:''}. Pointillés : la forme attendue.</p>`+(alone?vxSvg1([],t,b.c):'')}
+function t1Keep(t,curve){const st=Math.max(1,Math.floor(curve.length/40)),c=curve.filter((_,i)=>i%st===0).map(([x,v])=>[+x.toFixed(3),+v.toFixed(2)]);VX.best=VX.best||{};VX.best[t]={c,d:today()};saveVX()}
+/* features over the whole syllable; values above 5 are kept (up to 8) so an overshoot shows */
+function vxFeat1(pts,lv){if(pts.length<5)return null;const R=pts.map(o=>lv(o.s)),L0=R.map((_,i)=>{const w=R.slice(Math.max(0,i-2),i+3).sort((x,y)=>x-y);return w[w.length>>1]}),c=Math.floor(L0.length*0.08),L=L0.slice(c,L0.length-c),n=L.length,avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const s0=avg(L.slice(0,Math.max(1,Math.round(n*0.12)))),s=avg(L.slice(0,Math.max(1,Math.round(n*0.25)))),e=avg(L.slice(-Math.max(1,Math.round(n*0.2))));let mn=0,mx=0;L.forEach((v,i)=>{if(v<L[mn])mn=i;if(v>L[mx])mx=i});
+  const h=avg(L.slice(Math.round(n*0.4),Math.max(Math.round(n*0.4)+1,Math.round(n*0.55))));return{s0,s,h,e,m:avg(L),mn:L[mn],mx:L[mx],imn:mn/(n-1||1),imx:mx/(n-1||1),low:L.filter(v=>v<=2.3).length/n,L}}
+function vxJudge1(t,M){if(!M)return{ok:null,msg:'pas assez de voix mesurée'};const{s,e,m,mn,mx}=M,c=v=>f1(Math.min(v,7));
+  if(t===1){if(m<3.7)return{ok:false,msg:`se tient à ${c(m)} : trop bas, le ton 1 se tient à la hauteur de ton 妈 (5)`};if(mx-mn>1.6)return{ok:false,msg:`bouge de ${c(mx-mn)} : il doit rester plat`};return{ok:true,msg:`plat, à ${c(m)}`}}
+  if(t===2){if((mn<s-0.8&&M.imn<0.6)||(M.s0-mn>=1&&M.imn>=0.3&&M.imn<0.75))return{ok:false,msg:`descend d'abord jusqu'à ${c(Math.max(mn,0.5))} : le ton 2 monte dès le début, sinon il ressemble à un ton 3`};
+    if(s>4.1)return{ok:false,msg:`démarre à ${c(s)} : trop haut, il part du milieu (3)`};if(s<1)return{ok:false,msg:`démarre à ${c(s)} : trop bas, il part du milieu (3)`};
+    if(e-s<1.2)return{ok:false,msg:`monte de ${c(Math.max(0,e-s))} seulement : il doit monter nettement`};
+    if(e>7)return{ok:false,msg:`finit à ${c(e)} : trop haut, il s'arrête vers la hauteur de ton 1 (5)`};return{ok:true,msg:`${c(s)} → ${c(e)}`}}
+  if(t===3){if(mn>2.1)return{ok:false,msg:`ne descend qu'à ${c(mn)} : le ton 3 va tout en bas`};
+    if(e>5)return{ok:false,msg:`remonte jusqu'à ${c(e)} : trop haut, le ton 3 remonte à peine (vers 4), sinon il ressemble à un ton 2`};
+    if(M.low<0.3)return{ok:false,msg:`reste trop peu de temps en bas : le ton 3 s'attarde en bas`};return{ok:true,msg:`descend à ${c(mn)}`}}
+  if(mx-s>1&&M.imx<0.6)return{ok:false,msg:`monte d'abord jusqu'à ${c(mx)} : le ton 4 attaque directement en haut`};
+  if(s<4)return{ok:false,msg:`démarre à ${c(s)} : trop bas, il attaque en haut`};if(s-e<0.8)return{ok:false,msg:`chute de ${c(Math.max(0,s-e))} seulement : il tombe jusqu'en bas`};return{ok:true,msg:`${c(s)} → ${c(e)}`}}
+async function vxCheckSyl(file,t){const sc=vxScale(VX.cur);if(!sc)return{err:'cal'};const{x,sr}=await vxDecode(file),T=vxTrack(x,sr);
+  let S=vxSegs(T,0.35);if(!S.length)S=vxSegs(T,0.2);if(!S.length)return{err:'vide'};vxClean(T,S);
+  const nv=z=>{let v=0;for(let f=z[0];f<=z[1];f++)if(T.F[f])v++;return v},z=S.reduce((a,b)=>nv(b)>nv(a)?b:a),lv=st=>Math.max(-1,Math.min(8,1+4*(st-sc.lo)/((sc.hi-sc.lo)||1)));
+  const P=vVoiced(T,z[0],z[1]),M=vxFeat1(P,lv);let j=vxRobust(M=>vxJudge1(t,M),M);
+  /* at the bottom of the voice the sound often turns creaky: still loud, but with no pitch to measure */
+  if(P.length&&(t===3||t===4)){let eb=z[1];while(eb>z[0]&&T.E[eb]<z.m-28)eb--;const a=P[0].f,b=P[P.length-1].f;if(eb-b>0.25*(eb-a)){
+    /* a 4 that starts high and then turns creaky has fallen: creak only comes low in the voice */
+    if(t===4&&j.ok===false&&/^chute de/.test(j.msg))j={ok:true,msg:`part de ${f1(Math.min(M.s,7))}, puis ta voix devient grinçante en tombant : la chute continue là où elle n'est plus mesurable`};
+    else j.msg+=' · la fin, en voix grinçante, n\'est pas mesurable : c\'est normal en bas de la voix'}}
+  return{j,curve:P.map(o=>[(o.f-z[0])/Math.max(1,z[1]-z[0]),lv(o.s)])}}
+function vxSvg1(curve,t,best){const W=300,H=120,pad=22,X=v=>pad+v*(W-2*pad),Y=v=>H-10-(Math.max(0.5,Math.min(7,v))-0.5)*(H-20)/6.5;let g='';
+  for(let v=1;v<=5;v++)g+=`<line x1="${pad}" x2="${W-pad}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="4" y="${Y(v)+4}" font-size="10" fill="var(--mut)">${v}</text>`;
+  const ex={1:[5,5],2:[3,5],3:[2,1,1,4],4:[5,1]}[t];g+=`<polyline points="${ex.map((v,i)=>`${X(0.06+0.88*i/(ex.length-1))},${Y(v)}`).join(' ')}" fill="none" stroke="var(--mut)" stroke-width="2" stroke-dasharray="4 4" opacity=".6"/>`;
+  const line=c=>{let d='',prev=-1;for(const p of c){d+=(prev<0||p[0]-prev>0.08?'M':'L')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)+' ';prev=p[0]}return d};
+  if(best&&best.length)g+=`<path d="${line(best)}" fill="none" stroke="var(--t2)" stroke-width="2" opacity=".85" stroke-linecap="round"/>`;
+  const path=line(curve);
+  return`<svg viewBox="0 0 ${W} ${H}" class="vsvg" role="img" aria-label="Ta courbe pour le ton ${t}">${g}<path d="${path}" fill="none" stroke="var(--t4)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+async function t1On(e){const el=e.target,t=+el.dataset.t1,f=el.files&&el.files[0];el.value='';if(!f)return;const row=$('t1r'+t),out=()=>row&&row.querySelector('.t1res');
+  if(out())out().innerHTML='<p class="small">Analyse…</p>';
+  try{const r=await vxCheckSyl(f,t),o=$('t1r'+t).querySelector('.t1res');
+    if(r.err==='cal'){o.innerHTML='<p class="tip">Fais d\'abord l\'étalonnage, plus bas dans « Contrôle de ta voix ».</p>';return}
+    if(r.err){o.innerHTML='<p class="tip">Je n\'ai pas entendu de voix. Parle un peu plus près du téléphone et réessaie.</p>';return}
+    const first=!T1.tries[t];T1.tries[t]=(T1.tries[t]||0)+1;
+    if(first&&r.j.ok!==null){(T1H[t]=T1H[t]||[]).push(r.j.ok);T1H[t]=T1H[t].slice(-20);try{localStorage.setItem(T1K,JSON.stringify(T1H))}catch(err){}record('t1',String(t),r.j.ok)}
+    const prevBest=t1Best(t);if(r.j.ok)t1Keep(t,r.curve);
+    const html=`<div class="${r.j.ok===null?'unk':r.j.ok?'ok':'ko'}"><b>${r.j.ok===null?'?':r.j.ok?'✓':'✗'}</b> <span class="small">${esc(r.j.msg)}${first?'':' · nouvel essai, il ne compte pas'}</span></div>${vxSvg1(r.curve,t,prevBest&&prevBest.c)}${prevBest?t1BestHTML(t,false).replace('Trait fin vert : ton dernier essai réussi','Trait épais : cet essai. Trait fin vert : ton essai réussi précédent'):''}`;
+    t1Render();$('t1r'+t).querySelector('.t1res').innerHTML=html}
+  catch(err){const o=$('t1r'+t)&&$('t1r'+t).querySelector('.t1res');if(o)o.innerHTML='<p class="tip">Fichier illisible. Réessaie avec l\'enregistreur du téléphone.</p>'}}
+if($('t1box')){
+  /* a new session starts on a new syllable: once the syllables are loaded, replace the stand-in 'ma' if nothing was tried yet */
+  $('t1box').addEventListener('toggle',()=>{if($('t1box').open){tpCtx();tpLoad();let n=0;const w=setInterval(()=>{if(TP.idx||++n>40){clearInterval(w);if(TP.idx&&T1.x&&T1.x.fb&&!Object.keys(T1.tries).length){t1Pick();t1Render()}}},300);t1Render()}});
+  $('t1new').onclick=()=>{t1Pick();t1Render()};
+  $('t1rows').addEventListener('change',e=>{if(e.target.dataset.t1)t1On(e)});
+  $('t1rows').addEventListener('click',e=>{const t=e.target.dataset&&e.target.dataset.t1p;if(!t||!T1.x)return;tpCtx();tpLoad();playSeq([{text:'tp:'+T1.x.s+t+':'+T1.x.h[t-1],nat:true}])});
+  t1Render();$('t1box').open=[1,2,3,4].some(t=>!t1Val(t))}
+/* checking each word during the series */
+function v1Show(){const on=$('vone').value==='1'&&R.cur&&!R.over;$('v1box').hidden=!on;if(!on)return;
+  $('v1lab').textContent=R.vtry?'🎙 Réessayer':'🎙 Enregistrer ma réponse'}
+async function v1On(e){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!R.cur)return;const c=R.cur,first=!R.vtry;$('v1res').innerHTML='<p class="small">Analyse…</p>';
+  try{const r=await vxCheckOne(f,c);if(R.cur!==c)return;
+    if(r.err==='cal'){$('v1res').innerHTML='<p class="tip">Fais d\'abord l\'étalonnage, plus bas dans « Contrôle de ta voix ».</p>';return}
+    if(r.err){$('v1res').innerHTML='<p class="tip">Je n\'ai pas entendu de voix. Parle un peu plus près du téléphone et réessaie.</p>';return}
+    R.vtry=(R.vtry||0)+1;const w=r.row;if(first&&w.ok!==null){record('pchk',w.k,w.ok);R.v1=w.ok}
+    $('v1res').innerHTML=(first?'':'<p class="small">Nouvel essai : il ne change pas ta note, il sert à corriger.</p>')+vxRowHTML(w,'v1')+
+      (first&&w.ok===false?'<p class="small">La courbe dit « à revoir » : sauf si tu es sûr qu\'elle se trompe (coupure mal placée, bruit), note-toi « À revoir ».</p>':'');
+    v1Show();if(window.ptSounds)ptSounds(f,c,$('v1res'));const nat=await vxNative(c.h);if(nat&&R.cur===c){const el=document.querySelector('.vfig[data-i="v1"]');if(el)el.innerHTML=vxSvg(w,nat)}}
+  catch(err){$('v1res').innerHTML='<p class="tip">Fichier illisible. Réessaie avec l\'enregistreur du téléphone.</p>'}}
+if($('v1f')){$('v1f').onchange=v1On;$('vone').onchange=()=>{savePrefs();v1Show()}}
+if($('vbox')){$('vcalf').onchange=vxOnCal;$('vchkf').onchange=vxOnCheck;$('vbox').addEventListener('toggle',()=>{if($('vbox').open)vxRender()});vxRender()}
+}
+
+;(function(){const go=()=>{const t=(location.hash||'').slice(1);const b=t&&document.querySelector('nav button[data-t="'+t+'"]');if(b)b.click()};go();window.addEventListener('hashchange',go)})();
+</script>
+<script src="asr.js"></script>
+<script src="pt_extra.js"></script>
+</body>
+</html>

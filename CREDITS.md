@@ -28,3 +28,11 @@ pour cette appli : on compare la syllabe attendue à ses voisines confusables.
 **Exécution du modèle (`ort/`).** onnxruntime-web 1.20.1, Microsoft, licence MIT (`ort/LICENSE-MIT.txt`).
 
 **Pinyin des phrases (`pinyin-pro.js`).** pinyin-pro 3.29.5, licence MIT (`LICENSE-pinyin-pro.txt`).
+
+**Séries (`pt.html`).** Reprise de « Paires de tons », l'outil précédent d'Ahmed, avec ses mêmes données sur le téléphone.
+Les syllabes natives des niveaux 0 et 0+ y viennent de data.gov.tw (ci-dessus) au lieu de Tone Perfect, dont la licence
+ne permet pas de les republier ici.
+
+**Mots inconnus de l'Oreille (`audio/inconnus.*`).** 1 620 mots de deux syllabes lus par Yue Tan (audio-cmn, enregistrements
+Shtooka), CC BY-SA ; tons d'après CC-CEDICT (CC BY-SA). `audio/inconnus_m.*` : version à voix masculine fabriquée à partir
+des mêmes enregistrements (Praat, Change gender : hauteur × 0,42, formants × 0,82), partagée sous la même licence CC BY-SA.

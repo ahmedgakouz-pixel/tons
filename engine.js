@@ -51,14 +51,22 @@ function vxJudge(exp,t,M,last){if(!M)return{ok:null,msg:'pas assez de voix mesur
   if(dx===0&&a>=4&&(Math.abs(dm)>1.3||e<3.2))return{ok:false,msg:dm<0?`retombe à ${f1(e)} : il doit rester plat, en haut`:`bouge de ${f1(dm)} : il doit rester plat`};
   if(a<=2&&dx<0&&dm>0.6)return{ok:false,msg:`remonte à ${f1(e)} : devant une autre syllabe, il reste en bas`};
   return{ok:true,msg:`${f1(s)} → ${f1(e)}`}}
+
+/* Verdicts that do not depend on a small measurement or calibration error: the features are judged again after shifting the
+   whole curve by ±0.3 level and stretching it by ±12 % around 3. If one of these variants gives another verdict, the answer is
+   « à la limite » (ok:null, edge:true) instead of a ✓ or ✗ that could be false. */
+const VXV=[[0.3,1],[-0.3,1],[0,0.88],[0,1.12],[0.3,0.88],[-0.3,1.12],[0.3,1.12],[-0.3,0.88]];
+function vxWarp(M,a,b){if(!M)return M;const o={...M},f=v=>3+a+b*(v-3);for(const k of['s0','s','h','e','m','mn','mx'])if(typeof o[k]==='number')o[k]=f(o[k]);if(M.L)o.low=M.L.filter(v=>f(v)<=2.3).length/M.L.length;return o}
+function vxRobust(fn,M){const base=fn(M);if(base.ok===null||(typeof VX_ROBUST!=='undefined'&&!VX_ROBUST))return base;
+  for(const[a,b]of VXV){const r=fn(vxWarp(M,a,b));if(r.ok!==null&&r.ok!==base.ok)return{ok:null,edge:true,msg:`à la limite, je ne tranche pas : ${base.ok?r.msg:base.msg}`}}return base}
 const vxLv=sc=>st=>Math.max(0.5,Math.min(5.5,1+4*(st-sc.lo)/((sc.hi-sc.lo)||1)));
 function vxRow(T,z,w,lv){const c=vxCut(T,z),[[fa,ta],[fb,tb]]=shape(w.k),p1=vVoiced(T,z[0],c-1),p2=vVoiced(T,c+1,z[1]);
-  const j1=vxJudge(fa,ta,vxFeat(p1,lv)),j2=w.k[1]==='0'?{ok:null,msg:'neutre : pas jugé'}:vxJudge(fb,tb,vxFeat(p2,lv),true);
-  const ok=j1.ok===null?null:j2.ok===false?false:j1.ok;
+  const j1=vxRobust(M=>vxJudge(fa,ta,M),vxFeat(p1,lv)),j2=w.k[1]==='0'?{ok:null,msg:'neutre : pas jugé'}:vxRobust(M=>vxJudge(fb,tb,M,true),vxFeat(p2,lv));
+  const ok=j1.ok===false||j2.ok===false?false:j1.ok===null||(j2.ok===null&&w.k[1]!=='0')?null:true;
   return{...w,j1,j2,ok,curve:vVoiced(T,z[0],z[1]).map(o=>[(o.f-z[0])/Math.max(1,z[1]-z[0]),lv(o.s)]),cut:(c-z[0])/Math.max(1,z[1]-z[0])}}
 function vxFeat1(pts,lv){if(pts.length<5)return null;const R=pts.map(o=>lv(o.s)),L0=R.map((_,i)=>{const w=R.slice(Math.max(0,i-2),i+3).sort((x,y)=>x-y);return w[w.length>>1]}),c=Math.floor(L0.length*0.08),L=L0.slice(c,L0.length-c),n=L.length,avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
   const s0=avg(L.slice(0,Math.max(1,Math.round(n*0.12)))),s=avg(L.slice(0,Math.max(1,Math.round(n*0.25)))),e=avg(L.slice(-Math.max(1,Math.round(n*0.2))));let mn=0,mx=0;L.forEach((v,i)=>{if(v<L[mn])mn=i;if(v>L[mx])mx=i});
-  const h=avg(L.slice(Math.round(n*0.4),Math.max(Math.round(n*0.4)+1,Math.round(n*0.55))));return{s0,s,h,e,m:avg(L),mn:L[mn],mx:L[mx],imn:mn/(n-1||1),imx:mx/(n-1||1),low:L.filter(v=>v<=2.3).length/n}}
+  const h=avg(L.slice(Math.round(n*0.4),Math.max(Math.round(n*0.4)+1,Math.round(n*0.55))));return{s0,s,h,e,m:avg(L),mn:L[mn],mx:L[mx],imn:mn/(n-1||1),imx:mx/(n-1||1),low:L.filter(v=>v<=2.3).length/n,L}}
 function vxJudge1(t,M){if(!M)return{ok:null,msg:'pas assez de voix mesurée'};const{s,e,m,mn,mx}=M,c=v=>f1(Math.min(v,7));
   if(t===1){if(m<3.7)return{ok:false,msg:`se tient à ${c(m)} : trop bas, le ton 1 se tient à la hauteur de ton 妈 (5)`};if(mx-mn>1.6)return{ok:false,msg:`bouge de ${c(mx-mn)} : il doit rester plat`};return{ok:true,msg:`plat, à ${c(m)}`}}
   if(t===2){if((mn<s-0.8&&M.imn<0.6)||(M.s0-mn>=1&&M.imn>=0.3&&M.imn<0.75))return{ok:false,msg:`descend d'abord jusqu'à ${c(Math.max(mn,0.5))} : le ton 2 monte dès le début, sinon il ressemble à un ton 3`};

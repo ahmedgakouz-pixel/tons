@@ -73,15 +73,28 @@ async function seqLL(enc,ids){const{E,T}=enc,U=ids.length,hyp=[0,0].concat(ids),
 /* score of the whole utterance when syllable i is replaced by alt (tone of alt marginalised) */
 async function altLL(enc,sy,i,alt,margTone){let v=-Infinity,any=false;for(const t of(margTone?[1,2,3,4,5]:[sy[i][1]])){let tk=[];sy.forEach(([s,tt],k)=>{tk=tk.concat(k===i?toks(alt,t):toks(s,tt))});
     if(tk.every(x=>x in ID)){any=true;v=lae(v,await seqLL(enc,tk.map(x=>ID[x])))}}return any?v:null}
+/* what the model hears with no target (greedy search), and the best target score over the tones of each syllable */
+async function greedy(enc){const{E,T}=enc;let h=[0,0],out=[],d=(await decOut([h]))[0];
+  for(let t=0;t<T;t++){const L=(await S.j.run({encoder_out:new ort.Tensor('float32',E.slice(t*320,(t+1)*320),[1,320]),decoder_out:new ort.Tensor('float32',d,[1,320])})).logit.data;
+    let y=0;for(let k=1;k<L.length;k++)if(L[k]>L[y])y=k;if(y){out.push(y);h=[h[1],y];d=(await decOut([h]))[0]}}return out}
+async function bestToneLL(enc,sy){sy=sy.map(a=>a.slice());const ll=async s=>{let tk=[];for(const[a,b]of s)tk=tk.concat(toks(a,b));return tk.every(x=>x in ID)?seqLL(enc,tk.map(x=>ID[x])):-1e9};
+  let cur=await ll(sy);for(let i=0;i<sy.length;i++)for(const t of[1,2,3,4,5]){const c=sy.map(a=>a.slice());c[i][1]=t;const v=await ll(c);if(v>cur){cur=v;sy=c}}return cur}
 /* main check: x16 = Float32Array at 16 kHz, sy = [['zhuo',1],['zi',5]] */
-async function check(x16,sy,o){o=Object.assign({margTone:true,ko:2},o||{});await load(o.base);sy=sandhi(sy);
+async function check(x16,sy,o){o=Object.assign({margTone:true,ko:4},o||{});await load(o.base);sy=sandhi(sy);
   const z=new Float32Array(4800),x=new Float32Array(x16.length+9600);x.set(z);x.set(x16,4800);DC.size>4000&&DC.clear();
   const enc=await encode(x),res=[];
+  /* not the expected word at all (e.g. another word said): no verdict, rather than a ✓ by elimination. Native words: 0/148 refused; other word: 0/148 accepted (gap > 8). */
+
   for(let i=0;i<sy.length;i++){const s=sy[i][0],comp=competitors(s);if(!comp.length){res.push({s,ok:true,verdict:'ok',margin:null,heard:s,none:true});continue}
     const ll={};for(const c of[s,...comp]){const v=await altLL(enc,sy,i,c,o.margTone);if(v!==null)ll[c]=v}
     if(!(s in ll)){res.push({s,ok:true,verdict:'ok',margin:null,heard:s,none:true});continue}
     let bc=null,bv=-Infinity;for(const c in ll)if(c!==s&&ll[c]>bv){bv=ll[c];bc=c}
-    const m=bc?ll[s]-bv:null,verdict=m===null||m>=0?'ok':m<-o.ko?'ko':'doute';res.push({s,ok:verdict==='ok',verdict,margin:m,heard:verdict==='ok'?s:bc,ll})}
+    const m=bc?ll[s]-bv:null,verdict=m===null||m>=0?'ok':m<-o.ko?'ko':'doute';/* ko only when the neighbour wins by a wide margin: about 1 false alarm per 100 native syllables, none on native words */res.push({s,ok:verdict==='ok',verdict,margin:m,heard:verdict==='ok'?s:bc,ll})}
+  /* far from the expected word as a whole (another word, or sounds far off such as a dropped h): no ✓ by elimination.
+     Native words: gap ≤ 4.3 (0/148 refused); another word: gap ≥ 11.1 (0/148 accepted). Threshold 8. */
+  if(o.margTone&&!res.some(r=>r.verdict==='ko')){const g=await greedy(enc),free=await seqLL(enc,g),tgt=await bestToneLL(enc,sy);
+    if(free-tgt>8){const said=[];let cur='';for(const id of g){const t=TOK[id];if(INI.includes(t)){if(cur)said.push(cur);cur=t}else{said.push(cur+t);cur=''}}if(cur)said.push(cur);
+      return sy.map(([s])=>({s,ok:false,verdict:'doute',unrec:true,margin:null,heard:s,said:said.join(' ')}))}}
   return res}
 /* plain words for what went wrong */
 const TIP={'zh>z':'zh : bout de la langue recourbé vers le palais, pas contre les dents','z>zh':'z : langue à plat derrière les dents du bas, comme « ts »','zh>j':'zh : langue recourbée ; j se dit langue à plat, lèvres étirées','j>zh':'j : langue à plat contre le palais avant, comme un « tch » très doux',

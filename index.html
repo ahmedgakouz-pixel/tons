@@ -15,6 +15,16 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{background:var(--red);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 0;position:sticky;top:0;z-index:2}
 header{padding-bottom:10px}
+#bnav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+#bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:0;color:var(--mut);font:600 13px system-ui,sans-serif;padding:7px 0 9px;min-height:56px;cursor:pointer}
+#bnav button span{font-size:20px;line-height:1.1}
+#bnav button[aria-current="page"]{color:var(--red)}
+
+#ptf{display:block;width:100%;height:calc(100dvh - 60px - 62px);border:0}
+#todo{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+#todo button{display:flex;justify-content:space-between;gap:8px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);font:15px system-ui,sans-serif;cursor:pointer;min-height:48px;align-items:center}
+#todo button.done{opacity:.6}#todo button b{font-weight:600}
+.sig{margin-top:8px;font-size:14px;padding:6px 10px}
 .hrow{display:flex;align-items:center;gap:6px;min-height:40px}
 header h1{margin:0;font-size:20px;font-weight:700}
 #back{background:none;border:0;color:#fff;font:700 32px/1 system-ui,sans-serif;padding:0 10px 4px 2px;cursor:pointer;min-width:44px;min-height:40px}
@@ -34,7 +44,9 @@ header h1{margin:0;font-size:20px;font-weight:700}
 textarea{width:100%;min-height:70px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:20px system-ui,sans-serif;padding:8px}
 .phr{display:flex;flex-wrap:wrap;gap:4px 2px;margin:6px 0}.phr span{display:inline-flex;flex-direction:column;align-items:center;min-width:30px}.phr b{font-size:24px;font-weight:500}.phr i{font-style:normal;font-size:13px;color:var(--mut)}
 .phr span.ko i,.phr span.ko b{color:var(--bad)}.phr span.dt i{color:var(--t2)}.phr span.ok i{color:var(--ok)}
-main{max-width:640px;margin:0 auto;padding:14px 14px calc(30px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:0 auto;padding:14px 14px calc(90px + env(safe-area-inset-bottom))}
+body.inpt main{max-width:none;padding:0}
+body.inpt #calwarn{display:none}
 section[hidden]{display:none}
 h2{font-size:18px;margin:6px 0 8px}
 .small{font-size:14px;color:var(--mut)}
@@ -67,6 +79,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
 
   <section id="home">
     <div class="card"><div class="small">Cette semaine</div><div class="dots" id="dots"></div></div>
+    <div class="card" id="today"><b>Aujourd'hui</b><div id="todo"></div></div>
     <div class="tiles">
       <button class="tile wide" data-go="bilan"><span>Bilan rapide</span><span class="small" id="tbilan">4 écoutes, 4 à l'oral, 3 minutes</span></button>
       <button class="tile" data-go="carte"><span>Carte des tons</span><span class="small" id="tcarte">0 / 20 maîtrisées</span></button>
@@ -77,7 +90,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
       <button class="tile" data-go="voix"><span>Ta voix, avant et maintenant</span><span class="small">comparer dans le temps</span></button>
       <button class="tile" data-go="miroir"><span>Miroir</span><span class="small">ta voix en direct</span></button>
       <button class="tile" data-go="cal"><span>Étalonnage</span><span class="small" id="tcal">une fois par semaine</span></button>
-      <button class="tile wide" data-go="suivi"><span>Suivi</span><span class="small">tous tes résultats</span></button>
+      <button class="tile wide" data-go="suivi"><span>Mes données</span><span class="small">sauvegarde, import, signalements</span></button>
     </div>
   </section>
 
@@ -179,15 +192,30 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
     </div>
   </section>
 
+  <section id="pt" hidden><iframe id="ptf" title="Séries : oreille, production, suivi, plan"></iframe></section>
+
   <section id="suivi" hidden>
-    <h2>Suivi</h2>
+    <h2>Mes données</h2>
+    <div class="card"><b>Sauvegarde</b><p class="small">Tout est gardé dans ce téléphone seulement. Exporte une sauvegarde de temps en temps (le dimanche, par exemple) : si Chrome efface ses données, tu pourras tout réimporter.</p>
+      <div class="row"><button class="btn pri" id="dexp">Exporter mes données</button><label class="btn" for="dimp">Importer un fichier</label><input type="file" id="dimp" accept=".json,application/json" hidden></div>
+      <details style="margin-top:8px"><summary class="small"><b>Coller mes données</b> (depuis Paires de tons)</summary><p class="small">Dans Paires de tons : onglet Suivi, « Copier mes données pour Mes tons ». Puis colle ici et importe.</p><textarea id="dpaste" placeholder="Colle ici" style="min-height:70px;font-size:14px"></textarea><button class="btn" id="dpgo">Importer le texte collé</button></details><p class="small" id="dmsg" aria-live="polite"></p></div>
+    <div class="card"><b>Verdicts signalés</b><p class="small">Quand un verdict te semble faux, touche « Ce verdict me semble faux » sous le résultat : l'enregistrement est gardé ici. Envoie-les à Claude pour qu'il corrige les réglages.</p>
+      <div class="row"><button class="btn" id="sigexp">Envoyer mes signalements</button><button class="btn" id="sigclr">Vider</button></div><p class="small" id="sigmsg"></p></div>
+    <h2>Exercices de Mes tons</h2>
     <div id="stats"></div>
     <div class="row" style="margin-top:10px"><button class="btn" id="copy">Copier mes résultats</button><span class="small" id="copied"></span></div>
-    <p class="small">Colle-les dans ta conversation avec Claude pour le bilan.</p>
+    <p class="small">Le suivi complet (oreille, production, jalons, revue de la semaine) est dans l'onglet Suivi en bas.</p>
     <p class="small">Reconnaissance des sons : modèle zipformer de k2-fsa (wenetspeech, Apache 2.0) avec onnxruntime-web (MIT). Pinyin des phrases : pinyin-pro (MIT).</p>
     <p class="small">Sons : syllabes du ministère de l'Éducation de Taïwan (data.gov.tw, licence ouverte), mots enregistrés par Yue Tan (audio-cmn, CC BY-SA). Détails dans CREDITS.md.</p>
   </section>
 </main>
+<nav id="bnav" aria-label="Navigation principale">
+  <button data-go="home"><span aria-hidden="true">⌂</span>Accueil</button>
+  <button data-go="pt:ecoute"><span aria-hidden="true">◖</span>Oreille</button>
+  <button data-go="pt:prod"><span aria-hidden="true">●</span>Production</button>
+  <button data-go="pt:suivi"><span aria-hidden="true">↗</span>Suivi</button>
+  <button data-go="pt:plan"><span aria-hidden="true">☰</span>Plan</button>
+</nav>
 <script src="engine.js"></script>
 <script src="asr.js"></script>
 <script src="app.js"></script>

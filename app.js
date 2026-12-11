@@ -11,8 +11,17 @@ const SK='mestons-v1';
 let ST={cal:null,calHist:[],best:{},hist:{},days:{},delay:'3',seen:[],carte:{},cw:{},sons:{},phr:[],bilans:[]};
 try{Object.assign(ST,JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(SK,JSON.stringify(ST))}catch(e){}};
-function rec(mode,k,ok){const d=ST.days[today()]||(ST.days[today()]={});const m=d[mode]||(d[mode]={});const c=m[k]||(m[k]=[0,0]);c[0]+=ok?1:0;c[1]++;save()}
-const scale=()=>ST.cal?vxScale(ST.cal):null;
+function rec(mode,k,ok){const d=ST.days[today()]||(ST.days[today()]={});const m=d[mode]||(d[mode]={});const c=m[k]||(m[k]=[0,0]);c[0]+=ok?1:0;c[1]++;save();
+  /* the series page (Oreille, Production, Suivi, jalons) reads the same journal: measured first tries go to pchk, single tones to t1 */
+  const pm={mots:'pchk',carte:'pchk',seuls:'t1'}[mode];if(pm)ptRec(pm,k,ok)}
+const PTK='tons-v1',PVK='tons-voix';
+const ptGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const ptSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function ptRec(mode,k,ok){const S=ptGet(PTK)||{days:{},checkins:{}};S.days=S.days||{};const id=today(),d=S.days[id]||(S.days[id]={perc:{},prod:{}});d[mode]=d[mode]||{};const c=d[mode][k]||(d[mode][k]=[0,0]);c[0]+=ok?1:0;c[1]++;d.updated=Date.now();ptSet(PTK,S)}
+/* one calibration for both: the most recent of Mes tons' and the series page's */
+function curCal(){const V=ptGet(PVK),a=ST.cal,b=V&&V.cur;if(!a)return b||null;if(!b)return a;return(b.date||'')>(a.date||'')?b:a}
+function shareCal(c){const V=ptGet(PVK)||{best:{},hist:[]};V.cur=c;V.hist=(V.hist||[]).concat([c]).slice(-20);V.updated=Date.now();ptSet(PVK,V)}
+const scale=()=>{const c=curCal();return c?vxScale(c):null};
 
 /* ---------- sound out ---------- */
 let AC=null;
@@ -58,6 +67,7 @@ function capture(o){o=Object.assign({maxWait:5,maxDur:3,manual:false,onPitch:nul
     return await new Promise(res=>{
       const fin=async()=>{if(done)return;done=true;m.cb=null;if(st<0&&!o.manual){res(null);return}
         const a=Math.max(0,(o.manual?0:st-35)*H),b=Math.min(X.length,o.manual?X.length:(last+45)*H+W),out=Float32Array.from(X.slice(a,b));
+        if(!o.manual){let pk=0,cl=0;for(const v of out){const q=Math.abs(v);if(q>pk)pk=q;if(q>0.97)cl++}out.q=cl>out.length*0.003?'sat':pk<0.02?'faible':null}
         if(o.keep16){let tot=0;for(const c of R)tot+=c.length;const raw=new Float32Array(tot);let p=0;for(const c of R){raw.set(c,p);p+=c.length}
           const k=m.sr/SR;try{out.x16=await to16k(raw.subarray(Math.floor(a*k),Math.min(raw.length,Math.ceil(b*k))),m.sr)}catch(e){}}
         res(out)};
@@ -105,30 +115,36 @@ function svg2(r,nat){const W=300,H=110,pad=22,X=t=>pad+t*(W-2*pad),Y=v=>H-12-(v-
 /* ---------- analysis of a clip (same rules as « Paires de tons ») ---------- */
 function loudest(T){let S=vxSegs(T,0.35);if(!S.length)S=vxSegs(T,0.2);if(!S.length)return null;vxClean(T,S);
   const nv=z=>{let v=0;for(let f=z[0];f<=z[1];f++)if(T.F[f])v++;return v};return S.reduce((a,b)=>nv(b)>nv(a)?b:a)}
-function judgeSyl(x,t){const sc=scale();if(!sc)return{err:'cal'};const T=vxTrack(x,SR),z=loudest(T);if(!z)return{err:'vide'};
-  const lv=st=>Math.max(-1,Math.min(8,1+4*(st-sc.lo)/((sc.hi-sc.lo)||1))),P=vVoiced(T,z[0],z[1]),M=vxFeat1(P,lv);let j=vxJudge1(t,M);
+function judgeSyl(x,t){const sc=scale();if(!sc)return{err:'cal'};if(x&&x.q)return{err:x.q};const T=vxTrack(x,SR),z=loudest(T);if(!z)return{err:'vide'};
+  const lv=st=>Math.max(-1,Math.min(8,1+4*(st-sc.lo)/((sc.hi-sc.lo)||1))),P=vVoiced(T,z[0],z[1]),M=vxFeat1(P,lv);let j=vxRobust(M=>vxJudge1(t,M),M);
   if(P.length&&(t===3||t===4)){let eb=z[1];while(eb>z[0]&&T.E[eb]<z.m-28)eb--;const a=P[0].f,b=P[P.length-1].f;if(eb-b>0.25*(eb-a)){
     if(t===4&&j.ok===false&&/^chute de/.test(j.msg))j={ok:true,msg:`part de ${f1(Math.min(M.s,7))}, puis ta voix devient grinçante en tombant : la chute continue là où elle n'est plus mesurable`};
     else j.msg+=' · la fin, en voix grinçante, n\'est pas mesurable : c\'est normal en bas de la voix'}}
   return{j,curve:P.map(o=>[(o.f-z[0])/Math.max(1,z[1]-z[0]),lv(o.s)])}}
-function judgeWord(x,w){const sc=scale();if(!sc)return{err:'cal'};const T=vxTrack(x,SR),z=loudest(T);if(!z)return{err:'vide'};return{row:vxRow(T,z,w,vxLv(sc))}}
+function judgeWord(x,w){const sc=scale();if(!sc)return{err:'cal'};if(x&&x.q)return{err:x.q};const T=vxTrack(x,SR),z=loudest(T);if(!z)return{err:'vide'};return{row:vxRow(T,z,w,vxLv(sc))}}
 const NAT={};
 async function natCurve(h){if(h in NAT)return NAT[h];NAT[h]=null;try{const ab=await wordAB(h);if(!ab)return null;const x=await to8k(ab),T=vxTrack(x,SR),S=vxSegs(T,0.3);if(!S.length)return null;
   const z=[S[0][0],S[S.length-1][1]],lo=vSt(186),hi=vSt(394);NAT[h]=vVoiced(T,z[0],z[1]).map(o=>[(o.f-z[0])/Math.max(1,z[1]-z[0]),Math.max(0.5,Math.min(5.5,1+4*(o.s-lo)/(hi-lo)))])}catch(e){}return NAT[h]}
 const vibe=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
-const errMsg=e=>e==='cal'?'Fais d\'abord l\'étalonnage (onglet Étalonnage).':e==='mic'?'Micro refusé : autorise le micro pour cette appli dans les réglages du navigateur.':'Je n\'ai pas entendu de voix. Parle un peu plus près du téléphone et réessaie.';
+const errMsg=e=>e==='sat'?'Enregistrement saturé (trop fort ou trop près) : éloigne un peu le téléphone et recommence. Je ne juge pas un son abîmé.':e==='faible'?'Enregistrement trop faible : rapproche le téléphone et recommence. Je ne juge pas un son trop faible.':e==='cal'?'Fais d\'abord l\'étalonnage (onglet Étalonnage).':e==='mic'?'Micro refusé : autorise le micro pour cette appli dans les réglages du navigateur.':'Je n\'ai pas entendu de voix. Parle un peu plus près du téléphone et réessaie.';
 
 /* ---------- tabs ---------- */
-const TITLES={home:'Mes tons',seuls:'Tons seuls',mots:'Mots',carte:'Carte des tons',sons:'Consonnes et voyelles',phrases:'Mes phrases',voix:'Ta voix',bilan:'Bilan rapide',miroir:'Miroir',cal:'Étalonnage',suivi:'Suivi'};
+const TITLES={pt:'Mes tons',home:'Mes tons',seuls:'Tons seuls',mots:'Mots',carte:'Carte des tons',sons:'Consonnes et voyelles',phrases:'Mes phrases',voix:'Ta voix',bilan:'Bilan rapide',miroir:'Miroir',cal:'Étalonnage',suivi:'Suivi'};
 const ON={};let CUR='home';
-function show(id){CUR=id;document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==id);$('back').hidden=id==='home';$('htitle').textContent=TITLES[id]||'Mes tons';
-  if(id!=='miroir')mirStop();window.speechSynthesis&&speechSynthesis.cancel();if(ON[id])ON[id]();window.scrollTo(0,0)}
+const PTT={ecoute:'Oreille',prod:'Production',suivi:'Suivi',plan:'Plan'};
+function show(id){const[sec,tab]=id.split(':');CUR=id;document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==sec);$('back').hidden=sec==='home';
+  $('htitle').textContent=sec==='pt'?PTT[tab]:TITLES[sec]||'Mes tons';document.body.classList.toggle('inpt',sec==='pt');
+  document.querySelectorAll('#bnav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.go===id||(b.dataset.go==='home'&&sec!=='pt'&&false)));
+  if(sec==='home')$('bnav').querySelector('[data-go="home"]').setAttribute('aria-current','page');else document.querySelectorAll('#bnav button[aria-current]').forEach(b=>{if(b.dataset.go===id)b.setAttribute('aria-current','page')});
+  const f=$('ptf');if(sec==='pt'){const want='pt.html?embed#'+tab;if(!f.src.includes('pt.html'))f.src=want;else if(f.contentWindow)f.contentWindow.location.hash=tab}
+  else if(f.src&&f.src.includes('pt.html'))f.src='about:blank';/* the series page saves as it goes; reloading it each time keeps both pages on the same data */
+  if(sec!=='miroir')mirStop();window.speechSynthesis&&speechSynthesis.cancel();if(ON[sec])ON[sec]();window.scrollTo(0,0)}
 function go(id){if(id===CUR)return;history.pushState({id},'');show(id)}
 window.addEventListener('popstate',e=>show((e.state&&e.state.id)||'home'));
 $('back').onclick=()=>history.length>1&&history.state?history.back():show('home');
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
-ON.suivi=()=>renderStats();ON.cal=()=>renderCal();ON.home=()=>renderHome();
-const calWarn=()=>{$('calwarn').hidden=!!ST.cal};
+ON.suivi=()=>{renderStats();sigCount()};ON.cal=()=>renderCal();ON.home=()=>renderHome();
+const calWarn=()=>{$('calwarn').hidden=!!curCal()};
 
 /* ---------- Tons seuls ---------- */
 const T1={x:null,tries:{},busy:false};
@@ -153,7 +169,7 @@ $('tones').addEventListener('click',async e=>{const b=e.target.closest('button')
   if(first&&r.j.ok!==null){(ST.hist[t]=ST.hist[t]||[]).push(r.j.ok);ST.hist[t]=ST.hist[t].slice(-30);rec('seuls',String(t),r.j.ok)}
   if(r.j.ok){const s=Math.max(1,Math.floor(r.curve.length/40));ST.best[t]={c:r.curve.filter((_,i)=>i%s===0).map(([a,b])=>[+a.toFixed(3),+b.toFixed(2)]),d:today()}}save();
   renderTones();const row2=$('tr'+t);
-  row2.querySelector('.res').innerHTML=`<div class="verdict ${r.j.ok===null?'':r.j.ok?'ok':'ko'}">${r.j.ok===null?'?':r.j.ok?'✓':'✗'} <span class="small">${esc(r.j.msg)}${first?'':' · nouvel essai, il ne compte pas'}</span></div>${svg1(r.curve,t,prev&&prev.c)}${prev?'<p class="small">Trait épais : cet essai. Trait fin orange : ton essai réussi précédent.</p>':''}<div class="snd"></div>`;
+  row2.querySelector('.res').innerHTML=`<div class="verdict ${r.j.ok===null?'':r.j.ok?'ok':'ko'}">${r.j.ok===null?(r.j.edge?'≈':'?'):r.j.ok?'✓':'✗'} <span class="small">${esc(r.j.msg)}${first?'':' · nouvel essai, il ne compte pas'}</span></div>${svg1(r.curve,t,prev&&prev.c)}${prev?'<p class="small">Trait épais : cet essai. Trait fin orange : ton essai réussi précédent.</p>':''}<div class="snd"></div>${sigBtn('tons seuls',x.p[t-1],clip)}`;
   soundsInto(row2.querySelector('.snd'),clip,[[x.s,t]],[x.h[t-1]])});
 $('sylnew').onclick=()=>sylPick();
 
@@ -178,8 +194,8 @@ $('mgo').onclick=async()=>{if(MBUSY)return;if(!MW)await wNext();if(!scale()){$('
   const r=clip?judgeWord(clip,w):{err:'vide'};if(r.err){$('mstat').textContent=errMsg(r.err);return}
   const first=!MT;MT++;const row=r.row;if(first&&row.ok!==null)rec('mots',w.k,row.ok);
   $('mstat').textContent='';$('mgo').textContent='↻ Réessayer';
-  const html=nat=>`<div class="card"><div class="verdict ${row.ok===null?'':row.ok?'ok':'ko'}">${row.ok===null?'?':row.ok?'✓ juste':'✗ à revoir'}${first?'':' · nouvel essai, il ne compte pas'}</div>
-    <div class="small">1re syllabe : ${esc(row.j1.msg)}${w.k[1]!=='0'?` · 2e : ${esc(row.j2.msg)}`:''}</div>${svg2(row,nat)}<p class="small">Trait épais : ta voix. Pointillés : la forme attendue. Trait fin orange : le modèle natif.</p><div class="snd"></div></div>`;
+  const html=nat=>`<div class="card"><div class="verdict ${row.ok===null?'':row.ok?'ok':'ko'}">${row.ok===null?(row.j1.edge||row.j2.edge?'≈ à la limite':'?'):row.ok?'✓ juste':'✗ à revoir'}${first?'':' · nouvel essai, il ne compte pas'}</div>
+    <div class="small">1re syllabe : ${esc(row.j1.msg)}${w.k[1]!=='0'?` · 2e : ${esc(row.j2.msg)}`:''}</div>${svg2(row,nat)}<p class="small">Trait épais : ta voix. Pointillés : la forme attendue. Trait fin orange : le modèle natif.</p><div class="snd"></div>${sigBtn('mots',w.h+' '+w.py,clip)}</div>`;
   $('mres').innerHTML=html(null);soundsInto($('mres').querySelector('.snd'),clip,ASR.parse(w.py),[...w.h]);const nat=await natCurve(w.h);
   if(MW===w&&nat){const sv=$('mres').querySelector('svg');if(sv)sv.outerHTML=svg2(row,nat)}};
 
@@ -194,7 +210,7 @@ const STEPS=[{id:'gl',t:'1. Glissades : 3 à 5, du plus grave au plus aigu, une 
   {id:'1',t:'2. Dis 妈 (mā), le ton 1, normalement.'},{id:'2',t:'3. Dis 麻 (má).'},{id:'3',t:'4. Dis 马 (mǎ).'},{id:'4',t:'5. Dis 骂 (mà).'}];
 let CAL=null;
 const hz=s=>Math.round(100*Math.pow(2,s/12));
-function renderCal(){calWarn();const c=ST.cal;$('calnow').innerHTML=c?`Étalonné le ${new Date(c.date+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} : 5 = ton 妈, <b>${hz(c.t1)} Hz</b> · bas de ta voix ≈ <b>${hz(vxScale(c).lo)} Hz</b> · glissades de ${hz(c.lo)} à ${hz(c.hi)} Hz (${Math.round(c.hi-c.lo)} demi-tons).`:'Pas encore étalonné.'}
+function renderCal(){calWarn();const c=curCal();$('calnow').innerHTML=c?`Étalonné le ${new Date(c.date+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} : 5 = ton 妈, <b>${hz(c.t1)} Hz</b> · bas de ta voix ≈ <b>${hz(vxScale(c).lo)} Hz</b> · glissades de ${hz(c.lo)} à ${hz(c.hi)} Hz (${Math.round(c.hi-c.lo)} demi-tons).`:'Pas encore étalonné.'}
 $('calgo').onclick=async()=>{if(CAL)return;CAL={i:0,clips:{}};$('calgo').disabled=true;
   for(;CAL.i<STEPS.length;CAL.i++){const s=STEPS[CAL.i];$('calstep').textContent=s.t;const L=Live($('calc'),s.id==='gl'?6:1.6);L.reset();$('calstat').textContent='Je t\'écoute…';
     let c;try{c=capture(s.id==='gl'?{manual:true,maxDur:25,onPitch:(t,f)=>L.add(t,f)}:{maxWait:6,maxDur:2.5,onPitch:(t,f)=>L.add(t,f)})}catch(e){}
@@ -205,7 +221,7 @@ $('calgo').onclick=async()=>{if(CAL)return;CAL={i:0,clips:{}};$('calgo').disable
   const r=CAL.i>=STEPS.length?calCompute(CAL.clips):null;CAL=null;$('calgo').disabled=false;$('calstep').textContent=' ';
   if(!r){$('calstat').textContent='Étalonnage incomplet : recommence.';return}
   if(r.err){$('calstat').textContent=r.err;return}
-  ST.cal=r;ST.calHist=(ST.calHist||[]).concat([r]).slice(-20);save();renderCal();$('calstat').textContent='Étalonnage enregistré.';calWarn()};
+  ST.cal=r;ST.calHist=(ST.calHist||[]).concat([r]).slice(-20);save();shareCal(r);renderCal();$('calstat').textContent='Étalonnage enregistré.';calWarn()};
 function calCompute(cl){const pts=x=>{const T=vxTrack(x,SR),S=vxClean(T,vxSegs(T,0.3));return{T,S}};
   const g=pts(cl.gl),dur=z=>(z[1]-z[0]+1)*g.T.hop,vs=(T,z)=>vVoiced(T,z[0],z[1]).map(o=>o.s);
   let G=g.S.filter(z=>dur(z)>=0.6);if(!G.length)G=g.S;const L=G.map(z=>vs(g.T,z)).filter(a=>a.length>=10);if(!L.length)return{err:'Je n\'ai pas pu mesurer tes glissades : recommence, un peu plus fort.'};
@@ -229,17 +245,18 @@ let LASTSND='';
 const pyOf=(s,t)=>ASR.toks(s,t).join('');
 async function sounds(clip,sy){if(!clip||!clip.x16||!sy)return null;try{return await ASR.check(clip.x16,sy)}catch(e){console.warn('asr',e);return null}}
 function soundsHTML(res,sy,hz){if(!res)return'<p class="small">Sons : la reconnaissance n\'a pas pu tourner (première ouverture hors ligne ?).</p>';
+  if(res.length&&res[0].unrec)return`<p class="small" style="margin-top:8px"><b>Sons</b> : je n'entends pas clairement ${esc((hz||[]).join(''))} ${esc(sy.map(([a,b])=>pyOf(a,b)).join(' '))}. Soit un autre mot, soit des sons assez éloignés du modèle (un h qui disparaît, par exemple) : réécoute le modèle et recommence. Je ne note pas les sons cette fois, plutôt que de risquer un faux verdict.</p>`;
   const sy2=ASR.sandhi(sy);const chip=(r,i)=>{const lab=`${hz&&hz[i]?esc(hz[i])+' ':''}${esc(pyOf(r.s,sy2[i][1]))}`;
-    return r.verdict==='ok'?`<span class="chip ok">${lab} ✓</span>`:r.verdict==='ko'?`<span class="chip ko">${lab} ✗ on entend ${esc(r.heard)}</span>`:`<span class="chip dt">${lab} ? un peu ${esc(r.heard)}</span>`};
-  const tips=res.filter(r=>r.verdict!=='ok').map(r=>ASR.tip(r.s,r.heard)).filter(Boolean);
-  return`<div class="small" style="margin-top:8px"><b>Sons</b></div><div class="chips">${res.map(chip).join('')}</div>${tips.length?`<p class="small">${[...new Set(tips)].map(esc).join('<br>')}</p>`:''}`}
+    return r.verdict==='ok'?`<span class="chip ok">${lab} ✓</span>`:r.verdict==='ko'?`<span class="chip ko">${lab} ✗ on entend ${esc(r.heard)}</span>`:`<span class="chip dt">${lab} pas net</span>`};
+  const tips=res.filter(r=>r.verdict==='ko').map(r=>ASR.tip(r.s,r.heard)).filter(Boolean);
+  return`<div class="small" style="margin-top:8px"><b>Sons</b>${res.some(r=>r.verdict==='doute')?' · « pas net » : je n\'en suis pas sûr, je ne compte pas d\'erreur':''}</div>`+`<div class="chips">${res.map(chip).join('')}</div>${tips.length?`<p class="small">${[...new Set(tips)].map(esc).join('<br>')}</p>`:''}`}
 function soundsInto(el,clip,sy,hz){if(!el)return Promise.resolve(null);el.innerHTML='<p class="small">Sons : j\'écoute tes consonnes et voyelles…</p>';
   return sounds(clip,sy).then(r=>{LASTSND=soundsHTML(r,sy,hz);if(el.isConnected)el.innerHTML=LASTSND;return r})}
-const sndPts=r=>r?r.reduce((a,x)=>a+(x.verdict==='ok'?15:x.verdict==='doute'?8:0),0):null;
+const sndPts=r=>r?r.reduce((a,x)=>a+(x.verdict==='ko'?0:15),0):null;/* « pas net » is not counted as an error */
 setTimeout(()=>{(window.requestIdleCallback||setTimeout)(()=>ASR.load().catch(()=>{}))},4000);
 
 /* shared: score of a 2-syllable word on 100 = 35 per right tone (neutral column: 70 for the 1st) + 15 per syllable with the right sounds */
-function wordScore(row,snd,k){let s=0;if(row.j1.ok)s+=35;if(k[1]==='0'){if(row.j1.ok)s+=35}else if(row.j2.ok)s+=35;const p=sndPts(snd);return p===null?Math.round(s*100/70):s+p}
+function wordScore(row,snd,k){const pt=j=>j.ok?35:j.edge?17:0;let s=pt(row.j1);if(k[1]==='0')s+=pt(row.j1);else s+=pt(row.j2);const p=sndPts(snd);return p===null?Math.round(s*100/70):s+p}
 async function words(){if(!WL.length)WL=await pack('mots_list.json');return WL}
 
 /* ---------- Carte des tons ---------- */
@@ -275,7 +292,7 @@ $('crec').onclick=async()=>{if(CBUSY||!CW)return;if(!scale()){$('cstat').textCon
   const was=cMast(k);renderCarte();
   $('cres').innerHTML=`<div class="verdict ${sc>=80?'ok':'ko'}">${sc} / 100${first?'':' · nouvel essai, il ne compte pas'}</div>
     <div class="small">1re syllabe : ${esc(row.j1.msg)}${k[1]!=='0'?` · 2e : ${esc(row.j2.msg)}`:' · 2e syllabe neutre : seuls ses sons sont jugés'}</div>${svg2(row,null)}${soundsHTML(snd,sy,[...w.h])}
-    <p class="small">${cMast(k)?'Case maîtrisée.':`${(ST.carte[k]||[]).length<3?`Encore ${3-(ST.carte[k]||[]).length} essai(s) au minimum. `:''}Moyenne des derniers essais : ${Math.round(cAvg(k))} (il faut 80). Seul le premier essai de chaque mot compte.`}</p>`;
+    <p class="small">${cMast(k)?'Case maîtrisée.':`${(ST.carte[k]||[]).length<3?`Encore ${3-(ST.carte[k]||[]).length} essai(s) au minimum. `:''}Moyenne des derniers essais : ${Math.round(cAvg(k))} (il faut 80). Seul le premier essai de chaque mot compte.`}</p>${sigBtn('carte',w.h+' '+w.py,clip)}`;
   $('cstate').textContent=cMast(k)?'Maîtrisée':`${(ST.carte[k]||[]).length} essais · moyenne ${Math.round(cAvg(k))}`;
   const nat=await natCurve(w.h);if(CW===w&&nat){const sv=$('cres').querySelector('svg');if(sv)sv.outerHTML=svg2(row,nat)}};
 
@@ -317,8 +334,8 @@ $('srec').onclick=async()=>{if(SBUSY||!SQ||SQ.mode!=='p')return;const q=SQ;SBUSY
   let clip=null;try{clip=await capture({maxWait:5,maxDur:3,keep16:true,onPitch:(t,f)=>L.add(t,f)}).done}catch(e){$('sstat').textContent=errMsg('mic');SBUSY=false;$('srec').disabled=false;return}
   if(!clip){$('sstat').textContent=errMsg('vide');SBUSY=false;$('srec').disabled=false;return}
   $('sstat').textContent='J\'écoute…';const r=await sounds(clip,q.sy);SBUSY=false;$('srec').disabled=false;$('sstat').textContent='';$('srec').textContent='🎙 Réessayer';
-  if(r&&!q.counted){q.counted=true;const c=CON.find(c=>c.id===$('scon').value);r.forEach((x,i)=>{if(conHasWord(c,[q.sy[i]]))sStat(c.id,'p',x.verdict==='ok')})}
-  $('sres').innerHTML=`<div class="card">${soundsHTML(r,q.sy,q.h?[...q.h]:null)}</div>`;sScore()};
+  if(r&&!q.counted){q.counted=true;const c=CON.find(c=>c.id===$('scon').value);r.forEach((x,i)=>{if(conHasWord(c,[q.sy[i]])&&x.verdict!=='doute')sStat(c.id,'p',x.verdict==='ok')})}
+  $('sres').innerHTML=`<div class="card">${soundsHTML(r,q.sy,q.h?[...q.h]:null)}${sigBtn('sons',(q.h||'')+' '+q.py,clip)}</div>`;sScore()};
 $('snext').onclick=()=>sNext();
 $('scon').innerHTML=CON.map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join('');$('scon').onchange=$('smode').onchange=()=>sNext();
 ON.sons=()=>{if(!SQ)sNext().catch(()=>{});sScore()};
@@ -350,11 +367,11 @@ $('prec').onclick=async()=>{if(PBUSY||!PP)return;const p=PP;PBUSY=true;$('prec')
   let clip=null;try{clip=await capture({maxWait:5,maxDur:Math.min(9,1.5+0.45*p.sy.length),quiet:110,keep16:true,onPitch:(t,f)=>L.add(t,f)}).done}catch(e){$('pstat').textContent=errMsg('mic');PBUSY=false;$('prec').disabled=false;return}
   if(!clip){$('pstat').textContent=errMsg('vide');PBUSY=false;$('prec').disabled=false;return}
   $('pstat').textContent='J\'écoute tes sons…';let r=null;try{r=await ASR.check(clip.x16,p.sy,{margTone:false})}catch(e){}PBUSY=false;$('prec').disabled=false;$('pstat').textContent='';$('prec').textContent='🎙 Réessayer';
-  if(PP!==p)return;phrShow(p,r);const sc=r?Math.round(100*r.reduce((a,x)=>a+(x.verdict==='ok'?1:x.verdict==='doute'?0.5:0),0)/r.length):null;
+  if(PP!==p)return;phrShow(p,r);const sc=r?Math.round(100*r.reduce((a,x)=>a+(x.verdict==='ko'?0:1),0)/r.length):null;
   if(sc!==null){p.best=Math.max(p.best??0,sc);p.d=today();save();rec('phrases',p.h,sc>=80);phrList()}
   const tips=r?[...new Set(r.filter(x=>x.verdict!=='ok').map(x=>ASR.tip(x.s,x.heard)).filter(Boolean))]:[];
   $('pres').innerHTML=`<div class="verdict ${sc>=80?'ok':'ko'}">Sons : ${sc===null?'?':sc+' / 100'}</div>${r?`<div class="chips">${r.filter(x=>x.verdict!=='ok').map(x=>`<span class="chip ${x.verdict==='ko'?'ko':'dt'}">${esc(pyOf(x.s,ASR.sandhi(p.sy)[r.indexOf(x)][1]))} → ${esc(x.heard)}</span>`).join('')}</div>`:''}${tips.length?`<p class="small">${tips.map(esc).join('<br>')}</p>`:''}
-    ${phrSvg(curveOf(clip),p.sy)}<p class="small">Ta courbe (trait épais) et, en pointillés, la forme attendue de chaque syllabe, à intervalles réguliers : la comparaison n'est qu'approximative, car tes syllabes n'ont pas toutes la même durée.</p>`};
+    ${phrSvg(curveOf(clip),p.sy)}${sigBtn('phrases',p.h,clip)}<p class="small">Ta courbe (trait épais) et, en pointillés, la forme attendue de chaque syllabe, à intervalles réguliers : la comparaison n'est qu'approximative, car tes syllabes n'ont pas toutes la même durée.</p>`};
 ON.phrases=()=>{phrList();window.speechSynthesis&&speechSynthesis.getVoices()};
 
 /* ---------- Ta voix, avant et maintenant (stored in the phone) ---------- */
@@ -428,16 +445,65 @@ $('bnext').onclick=()=>{if(!BL)return;BL.i++;if(BL.i<BL.Q.length){bShow();return
 /* ---------- home ---------- */
 function renderHome(){const d=new Date(),dow=(d.getDay()+6)%7,mon=new Date(d);mon.setDate(d.getDate()-dow);const L=['L','M','M','J','V','S','D'];
   $('dots').innerHTML=L.map((l,i)=>{const x=new Date(mon);x.setDate(mon.getDate()+i);const id=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
-    return`<span>${l}<i class="${ST.days[id]&&Object.keys(ST.days[id]).length?'on':''} ${i===dow?'today':''}"></i></span>`}).join('');
+    const P=(ptGet(PTK)||{days:{}}).days||{},act=(ST.days[id]&&Object.keys(ST.days[id]).length)||(P[id]&&['perc','prod','pchk','t1'].some(m=>P[id][m]&&Object.keys(P[id][m]).length));
+    return`<span>${l}<i class="${act?'on':''} ${i===dow?'today':''}"></i></span>`}).join('');
   $('tcarte').textContent=`${cCount()} / 20 maîtrisées`;$('tseuls').textContent=`validés : ${[1,2,3,4].filter(valid).length} / 4`;
   const b=ST.bilans[ST.bilans.length-1];$('tbilan').textContent=b?`dernier : écoute ${b.e}/4, oral ${b.o}/100 (${b.d.slice(8)}/${b.d.slice(5,7)})`:'4 écoutes, 4 à l\'oral, 3 minutes';
-  $('tcal').textContent=ST.cal?'étalonné le '+ST.cal.date.slice(8)+'/'+ST.cal.date.slice(5,7):'à faire en premier';phrList()}
+  const cc=curCal();$('tcal').textContent=cc?'étalonné le '+cc.date.slice(8)+'/'+cc.date.slice(5,7):'à faire en premier';phrList();renderToday()}
 
 function cartesStats(){const sons=CON.filter(c=>ST.sons[c.id]).map(c=>{const o=ST.sons[c.id],p=a=>a[1]?`${a[0]}/${a[1]}`:'–';return`<tr><td>${esc(c.n)}</td><td>${p(o.e)}</td><td>${p(o.p)}</td></tr>`}).join('');
   const bl=ST.bilans.slice(-8).reverse().map(b=>`<tr><td>${b.d.slice(5)}</td><td>${b.e}/4</td><td>${b.o}/100</td></tr>`).join('');
   return`<p>Carte des tons : <b>${cCount()} / 20</b> cases maîtrisées${cCount()?' ('+CKEYS.filter(cMast).map(k=>k[0]+'-'+(k[1]==='0'?'N':k[1])).join(', ')+')':''}.</p>`+
     (sons?`<p><b>Consonnes et voyelles</b></p><table><tr><th>Son</th><th>Écoute</th><th>Prononciation</th></tr>${sons}</table>`:'')+
     (bl?`<p><b>Bilans</b></p><table><tr><th>Jour</th><th>Écoute</th><th>Oral</th></tr>${bl}</table>`:'')+'<p><b>Tons seuls et mots</b></p>'}
+
+/* ---------- today: the daily routine, read from the shared journal ---------- */
+function weekId(d=new Date()){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return t.getUTCFullYear()+'-W'+String(Math.ceil(((t-y)/864e5+1)/7)).padStart(2,'0')}
+function renderToday(){const S=ptGet(PTK)||{days:{}},d=(S.days||{})[today()]||{},n=o=>{let a=0;for(const k in o||{})a+=o[k][1];return a};
+  const ear=n(d.perc),prod=n(d.prod)+n(d.pchk),c=curCal(),age=c?Math.round((Date.now()-new Date((c.date||today())+'T12:00'))/864e5):null;
+  const GR=ptGet('tons-gramrev'),due=GR&&GR.rev?Object.values(GR.rev).filter(r=>(r.due||'')<=today()).length:0,tv=[1,2,3,4].filter(valid).length;
+  const sun=new Date().getDay()===0,rev=S.checkins&&S.checkins[weekId()];
+  const it=[];if(!c||age>7)it.push(['cal',!c?'Étalonnage (à faire en premier)':`Étalonnage (le dernier date de ${age} jours)`,false]);
+  it.push(['pt:ecoute',`Oreille : une série de 40`,ear>=40,ear?ear+' réponses':'']);
+  if(tv<4)it.push(['seuls',`Tons seuls : ${tv} / 4 validés`,false]);
+  it.push(['pt:prod','Production : 20 mots',prod>=20,prod?prod+' mots':'']);
+  if(due)it.push(['pt:ecoute',`Grammaire : ${due} rappel${due>1?'s':''} à revoir (sous la série Oreille)`,false]);
+  if(sun)it.push(['pt:suivi','Revue de la semaine',!!rev]);
+  $('todo').innerHTML=it.map(([g,t,ok,x])=>`<button data-go="${g}" class="${ok?'done':''}"><b>${ok?'✓ ':''}${esc(t)}</b><span class="small">${esc(x||'')}</span></button>`).join('');
+  $('todo').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go))}
+document.querySelectorAll('#bnav [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+/* ---------- backup, import (including the data of « Paires de tons ») ---------- */
+const DKEYS=['mestons-v1','tons-v1','tons-level','tons-gram','tons-gramrev','tons-imm','tons-jalons','tons-notes','tons-voix','tons-l1m','tons-nwseen','tons-mlog','tons-rem-day','tons-tp-on'];
+function shareFile(name,text,msgEl){const f=new File([text],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:name}).catch(()=>{});
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove();if(msgEl)msgEl.textContent='Fichier téléchargé : '+name}
+$('dexp').onclick=()=>{const o={app:'mestons',v:1,date:new Date().toISOString(),storage:{}};for(const k of DKEYS){const v=localStorage.getItem(k);if(v!==null)o.storage[k]=JSON.parse(v)}
+  shareFile('mes-tons-'+today()+'.json',JSON.stringify(o),$('dmsg'))};
+$('dimp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;importText(await f.text())};
+$('dpgo').onclick=()=>{const t=$('dpaste').value.trim();if(t)importText(t).then(()=>{$('dpaste').value=''})};
+async function importText(txt){let o;try{o=JSON.parse(txt)}catch(err){$('dmsg').textContent='Texte ou fichier illisible : vérifie que tout a été copié.';return}
+  if(!o||!o.storage){$('dmsg').textContent='Ce fichier ne vient pas de Mes tons.';return}
+  if(!confirm('Importer ce fichier ? Il remplace les données de ce téléphone pour : '+Object.keys(o.storage).join(', ')))return;
+  for(const k in o.storage)if(DKEYS.includes(k))localStorage.setItem(k,JSON.stringify(o.storage[k]));
+  try{Object.assign(ST,JSON.parse(localStorage.getItem(SK)||'{}'))}catch(err){}
+  const V=ptGet(PVK);if(V&&V.cur&&!ST.cal){ST.cal=V.cur;save()}
+  if(V&&V.best)for(const t in V.best)if(!ST.best[t]){ST.best[t]=V.best[t];save()}
+  const S=ptGet(PTK);$('dmsg').textContent=`Importé : ${S&&S.days?Object.keys(S.days).length:0} jours de résultats${S&&S.checkins?', '+Object.keys(S.checkins).length+' revues':''}.`;calWarn();renderStats()}
+
+/* ---------- reports of verdicts that look wrong ---------- */
+const SIGS=new Map();let sigN=0;
+function sigBtn(where,target,clip){if(!clip||!clip.x16)return'';const id='s'+(++sigN);SIGS.set(id,{where,target,clip});if(SIGS.size>20)SIGS.delete(SIGS.keys().next().value);return`<button class="btn sig" data-sig="${id}">Ce verdict me semble faux</button>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-sig]');if(!b)return;const s=SIGS.get(b.dataset.sig);if(!s)return;const box=b.parentElement,x=s.clip.x16,pcm=new Int16Array(x.length);
+  for(let i=0;i<x.length;i++)pcm[i]=Math.max(-32768,Math.min(32767,Math.round(x[i]*32767)));
+  try{await idbPut('sig:'+Date.now(),{d:new Date().toISOString(),where:s.where,target:s.target,verdict:(box.innerText||'').replace(/Ce verdict me semble faux/,'').trim().slice(0,600),pcm});b.textContent='Signalé, merci';b.disabled=true}catch(err){b.textContent='Pas pu le garder'}});
+async function sigAll(){const db=await idb();return new Promise(res=>{const out=[],q=db.transaction('rec').objectStore('rec').openCursor();q.onsuccess=()=>{const c=q.result;if(!c){res(out);return}if(String(c.key).startsWith('sig:'))out.push([c.key,c.value]);c.continue()};q.onerror=()=>res(out)})}
+async function sigCount(){try{const a=await sigAll();$('sigmsg').textContent=a.length?a.length+' signalement'+(a.length>1?'s':'')+' en attente.':'Aucun signalement.'}catch(e){}}
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+$('sigexp').onclick=async()=>{const a=await sigAll();if(!a.length){$('sigmsg').textContent='Aucun signalement.';return}
+  shareFile('signalements-'+today()+'.json',JSON.stringify({app:'mestons-sig',sr:16000,cal:curCal(),items:a.map(([k,v])=>({d:v.d,where:v.where,target:v.target,verdict:v.verdict,pcm16:b64(new Uint8Array(v.pcm.buffer))}))}),$('sigmsg'))};
+$('sigclr').onclick=async()=>{if(!confirm('Supprimer tous les signalements de ce téléphone ?'))return;const db=await idb(),a=await sigAll();await new Promise(r=>{const t=db.transaction('rec','readwrite');for(const[k]of a)t.objectStore('rec').delete(k);t.oncomplete=r;t.onerror=r});sigCount()};
+
 /* ---------- start ---------- */
 calWarn();renderHome();history.replaceState({id:'home'},'');sylPick().catch(()=>{$('tones').innerHTML='<p class="small">Sons pas encore chargés : vérifie ta connexion pour la première ouverture.</p>'});wNext().catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
