@@ -465,7 +465,7 @@ function renderToday(){const S=ptGet(PTK)||{days:{}},d=(S.days||{})[today()]||{}
   const sun=new Date().getDay()===0,rev=S.checkins&&S.checkins[weekId()];
   const it=[];if(!c||age>7)it.push(['cal',!c?'Étalonnage (à faire en premier)':`Étalonnage (le dernier date de ${age} jours)`,false]);
   it.push(['pt:ecoute',`Oreille : une série de 40`,ear>=40,ear?ear+' réponses':'']);
-  if(tv<4)it.push(['seuls',`Tons seuls : ${tv} / 4 validés`,false]);
+  if(tv<4){const sd=((ST.days[today()]||{}).seuls)||{},nt=[1,2,3,4].filter(t=>sd[t]&&sd[t][1]).length;it.push(['seuls',`Tons seuls, avant la Production : ${nt} / 4 tons essayés aujourd'hui`,nt>=4,`validés : ${tv} / 4`])}
   it.push(['pt:prod','Production : 20 mots',prod>=20,prod?prod+' mots':'']);
   if(due)it.push(['pt:ecoute',`Grammaire : ${due} rappel${due>1?'s':''} à revoir (sous la série Oreille)`,false]);
   if(sun){it.push(['pt:suivi','Revue de la semaine',!!rev]);const le=ST.lastExport||'';it.push(['suivi','Sauvegarde de tes données',le>=today(),le?'dernière : '+le.slice(8)+'/'+le.slice(5,7):'jamais faite'])}
