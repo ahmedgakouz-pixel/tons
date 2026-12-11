@@ -129,7 +129,7 @@ const vibe=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const errMsg=e=>e==='sat'?'Enregistrement saturé (trop fort ou trop près) : éloigne un peu le téléphone et recommence. Je ne juge pas un son abîmé.':e==='faible'?'Enregistrement trop faible : rapproche le téléphone et recommence. Je ne juge pas un son trop faible.':e==='cal'?'Fais d\'abord l\'étalonnage (onglet Étalonnage).':e==='mic'?'Micro refusé : autorise le micro pour cette appli dans les réglages du navigateur.':'Je n\'ai pas entendu de voix. Parle un peu plus près du téléphone et réessaie.';
 
 /* ---------- tabs ---------- */
-const TITLES={pt:'Mes tons',home:'Mes tons',seuls:'Tons seuls',mots:'Mots',carte:'Carte des tons',sons:'Consonnes et voyelles',phrases:'Mes phrases',voix:'Ta voix',bilan:'Bilan rapide',miroir:'Miroir',cal:'Étalonnage',suivi:'Suivi'};
+const TITLES={pt:'Mes tons',home:'Mes tons',seuls:'Tons seuls',mots:'Mots',carte:'Carte des tons',sons:'Consonnes et voyelles',phrases:'Mes phrases',voix:'Ta voix',bilan:'Bilan rapide',miroir:'Miroir',cal:'Étalonnage',suivi:'Mes données'};
 const ON={};let CUR='home';
 const PTT={ecoute:'Oreille',prod:'Production',suivi:'Suivi',plan:'Plan'};
 function show(id){const[sec,tab]=id.split(':');CUR=id;document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==sec);$('back').hidden=sec==='home';
@@ -468,7 +468,7 @@ function renderToday(){const S=ptGet(PTK)||{days:{}},d=(S.days||{})[today()]||{}
   if(tv<4)it.push(['seuls',`Tons seuls : ${tv} / 4 validés`,false]);
   it.push(['pt:prod','Production : 20 mots',prod>=20,prod?prod+' mots':'']);
   if(due)it.push(['pt:ecoute',`Grammaire : ${due} rappel${due>1?'s':''} à revoir (sous la série Oreille)`,false]);
-  if(sun)it.push(['pt:suivi','Revue de la semaine',!!rev]);
+  if(sun){it.push(['pt:suivi','Revue de la semaine',!!rev]);const le=ST.lastExport||'';it.push(['suivi','Sauvegarde de tes données',le>=today(),le?'dernière : '+le.slice(8)+'/'+le.slice(5,7):'jamais faite'])}
   $('todo').innerHTML=it.map(([g,t,ok,x])=>`<button data-go="${g}" class="${ok?'done':''}"><b>${ok?'✓ ':''}${esc(t)}</b><span class="small">${esc(x||'')}</span></button>`).join('');
   $('todo').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go))}
 document.querySelectorAll('#bnav [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
@@ -479,7 +479,7 @@ function shareFile(name,text,msgEl){const f=new File([text],name,{type:'applicat
   if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:name}).catch(()=>{});
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove();if(msgEl)msgEl.textContent='Fichier téléchargé : '+name}
 $('dexp').onclick=()=>{const o={app:'mestons',v:1,date:new Date().toISOString(),storage:{}};for(const k of DKEYS){const v=localStorage.getItem(k);if(v!==null)o.storage[k]=JSON.parse(v)}
-  shareFile('mes-tons-'+today()+'.json',JSON.stringify(o),$('dmsg'))};
+  ST.lastExport=today();save();shareFile('mes-tons-'+today()+'.json',JSON.stringify(o),$('dmsg'))};
 $('dimp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;importText(await f.text())};
 $('dpgo').onclick=()=>{const t=$('dpaste').value.trim();if(t)importText(t).then(()=>{$('dpaste').value=''})};
 async function importText(txt){let o;try{o=JSON.parse(txt)}catch(err){$('dmsg').textContent='Texte ou fichier illisible : vérifie que tout a été copié.';return}
