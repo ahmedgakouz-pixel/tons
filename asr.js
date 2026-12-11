@@ -17,6 +17,10 @@ function competitors(s){const[i,f]=split(s),out=new Set();
   for(const g of IG)if(g.includes(i))for(const j of g){if(j===i)continue;const fs=new Set([f,f.replace('ü','u'),(j==='l'||j==='n')?f.replace('u','ü'):f]);for(const ff of fs)if(VALID.has(j+ff))out.add(j+ff)}
   for(const g of FG)if(g.includes(f))for(const h of g)if(h!==f&&VALID.has(i+h))out.add(i+h);
   out.delete(s);return[...out].sort()}
+/* French ears and mouths: « an » said as the nasal vowel of « maman » (the n disappears, the vowel goes back), etc.
+   Checked on 352 native syllables: 3 false alarms at a margin of 6 (0.85 %). */
+const NAS={an:['a','o'],ang:['a','o'],uan:['uo','ua'],uang:['uo','ua'],ian:['ie','ia'],iang:['ia','ie'],en:['e','ou'],eng:['e','ou'],in:['i'],ing:['i'],un:['u','uo'],ong:['ou','u']};
+function nasal(s){const[i,f]=split(s);return(NAS[f]||[]).map(g=>i+g).filter(c=>VALID.has(c)&&c!==s)}
 function sandhi(sy){sy=sy.map(a=>a.slice());for(let i=0;i<sy.length-1;i++)if(sy[i][1]===3&&sy[i+1][1]===3)sy[i][1]=2;return sy}
 /* 'zhuōzi' -> [['zhuo',1],['zi',5]] */
 const TONEC={'̄':1,'́':2,'̌':3,'̀':4};
@@ -85,11 +89,11 @@ async function check(x16,sy,o){o=Object.assign({margTone:true,ko:4},o||{});await
   const enc=await encode(x),res=[];
   /* not the expected word at all (e.g. another word said): no verdict, rather than a ✓ by elimination. Native words: 0/148 refused; other word: 0/148 accepted (gap > 8). */
 
-  for(let i=0;i<sy.length;i++){const s=sy[i][0],comp=competitors(s);if(!comp.length){res.push({s,ok:true,verdict:'ok',margin:null,heard:s,none:true});continue}
-    const ll={};for(const c of[s,...comp]){const v=await altLL(enc,sy,i,c,o.margTone);if(v!==null)ll[c]=v}
+  for(let i=0;i<sy.length;i++){const s=sy[i][0],comp=competitors(s);if(!comp.length&&!nasal(s).length){res.push({s,ok:true,verdict:'ok',margin:null,heard:s,none:true});continue}
+    const nas=nasal(s).filter(c=>!comp.includes(c)),ll={};for(const c of[s,...comp,...nas]){const v=await altLL(enc,sy,i,c,o.margTone);if(v!==null)ll[c]=v}
     if(!(s in ll)){res.push({s,ok:true,verdict:'ok',margin:null,heard:s,none:true});continue}
     let bc=null,bv=-Infinity;for(const c in ll)if(c!==s&&ll[c]>bv){bv=ll[c];bc=c}
-    const m=bc?ll[s]-bv:null,verdict=m===null||m>=0?'ok':m<-o.ko?'ko':'doute';/* ko only when the neighbour wins by a wide margin: about 1 false alarm per 100 native syllables, none on native words */res.push({s,ok:verdict==='ok',verdict,margin:m,heard:verdict==='ok'?s:bc,ll})}
+    const m=bc?ll[s]-bv:null,ko=nas.includes(bc)?Math.max(o.ko,6):o.ko,verdict=m===null||m>=0?'ok':m<-ko?'ko':'doute';/* ko only when the neighbour wins by a wide margin: about 1 false alarm per 100 native syllables, none on native words */res.push({s,ok:verdict==='ok',verdict,margin:m,heard:verdict==='ok'?s:bc,ll})}
   /* far from the expected word as a whole (another word, or sounds far off such as a dropped h): no ✓ by elimination.
      Native words: gap ≤ 4.3 (0/148 refused); another word: gap ≥ 11.1 (0/148 accepted). Threshold 8. */
   if(o.margTone&&!res.some(r=>r.verdict==='ko')){const g=await greedy(enc),free=await seqLL(enc,g),tgt=await bestToneLL(enc,sy);
@@ -105,6 +109,11 @@ const TIP={'zh>z':'zh : bout de la langue recourbé vers le palais, pas contre l
  'r>l':'r : langue recourbée vers le palais, sans la toucher','l>r':'l : comme un l français','n>l':'n : par le nez','l>n':'l : la bouche, pas le nez','f>h':'f : dents du haut sur la lèvre','h>f':'h : raclement léger au fond de la gorge','h>x':'h : au fond de la gorge','x>h':'x : langue à plat devant',
  'ang>an':'-ng : finis au fond de la bouche, langue reculée, bouche ouverte','an>ang':'-n : finis avec le bout de la langue derrière les dents du haut','eng>en':'-ng : fond de la bouche','en>eng':'-n : bout de la langue en avant','ing>in':'-ng : fond de la bouche','in>ing':'-n : bout de la langue en avant',
  'iang>ian':'-ng : fond de la bouche','ian>iang':'-n : bout de la langue en avant','uang>uan':'-ng : fond de la bouche','uan>uang':'-n : bout de la langue en avant',
- 'ü>u':'ü : dis « i » en arrondissant les lèvres (le « u » français)','u>ü':'u : le « ou » français','ong>un':'ong : « oung » au fond de la bouche','un>ong':'un : « ouen » court, fini avec la langue en avant'};
+ 'ü>u':'ü : dis « i » en arrondissant les lèvres (le « u » français)','u>ü':'u : le « ou » français','ong>un':'ong : « oung » au fond de la bouche','un>ong':'un : « ouen » court, fini avec la langue en avant',
+ 'an>o':'-an : un vrai « a » ouvert (comme dans « patte »), puis le bout de la langue se pose derrière les dents du haut pour le n. Pas le « an » français de « maman » : lui ferme la bouche en « o » et n\'a pas de n.',
+ 'an>a':'-an : n\'oublie pas le n à la fin : le bout de la langue touche les dents du haut.','ang>o':'-ang : un vrai « a » ouvert, puis le fond de la langue remonte (comme dans « parking » en anglais). Pas le « an » nasal français.','ang>a':'-ang : finis par le son « ng » au fond de la bouche.',
+ 'uan>uo':'-uan : « ou-a-n » : ouvre bien sur le a, puis langue sur les dents du haut. Pas « ouan » à la française, qui sonne « ouo ».','uan>ua':'-uan : n\'oublie pas le n final.','ian>ie':'-ian : « iè-n », avec un vrai n à la fin, langue sur les dents du haut.','ian>ia':'-ian : n\'oublie pas le n final.',
+ 'en>e':'-en : finis par un vrai n, langue sur les dents du haut ; pas le « en » nasal français.','en>ou':'-en : « eu-n », bouche peu arrondie, puis un vrai n.','eng>e':'-eng : finis par « ng » au fond de la bouche.','eng>ou':'-eng : bouche peu arrondie, puis « ng ».',
+ 'in>i':'-in : finis par un vrai n, langue sur les dents du haut ; pas le « in » nasal français de « vin ».','ing>i':'-ing : finis par « ng » au fond de la bouche.','un>u':'-un : « ouen », avec un vrai n à la fin.','un>uo':'-un : « ouen », pas « ouo » : un vrai n à la fin.','ong>ou':'-ong : « oung », le son « ng » au fond de la bouche.','ong>u':'-ong : finis par « ng » au fond de la bouche.'};
 function tip(target,heard){const[a,f]=split(target),[b,g]=split(heard);return TIP[a!==b?a+'>'+b:f+'>'+g]||''}
 return{load,check,parse,competitors,toks,sandhi,split,tip,VALID,_encode:encode,_seqLL:seqLL,_fbank:fbank}})();

@@ -2,7 +2,8 @@
 const vMed=a=>{const b=[...a].sort((u,v)=>u-v);return b.length?b[b.length>>1]:NaN};
 const vPc=(a,p)=>{const b=[...a].sort((u,v)=>u-v);return b[Math.min(b.length-1,Math.max(0,Math.round(p*(b.length-1))))]};
 const vSt=f=>12*Math.log2(f/100),vHz=s=>Math.round(100*Math.pow(2,s/12)),f1=n=>(Math.round(n*10)/10).toFixed(1).replace('.',',');
-function vxTrack(x,sr){const W=Math.round(sr*0.04),H=Math.round(sr*0.01),tmin=Math.floor(sr/500),tmax=Math.ceil(sr/70),d=new Float32Array(tmax+2),E=[],F=[],C=[],Z=[];
+/* R = {lo,hi} in Hz: the speaker's own range from the calibration, so that a harmonic (e.g. 300 Hz for a voice at 100 Hz) cannot be taken for the pitch */
+function vxTrack(x,sr,R){const W=Math.round(sr*0.04),H=Math.round(sr*0.01),tmin=Math.floor(sr/(R&&R.hi||500)),tmax=Math.ceil(sr/(R&&R.lo||70)),d=new Float32Array(tmax+2),E=[],F=[],C=[],Z=[];
   for(let i=0;i+W+tmax<x.length;i+=H){let e=0,zc=0;for(let j=0;j<W;j++){e+=x[i+j]*x[i+j];if(j&&(x[i+j]>=0)!==(x[i+j-1]>=0))zc++}Z.push(zc/W);E.push(10*Math.log10(e/W+1e-10));F.push(0);C.push(0)}
   const Es=[...E].sort((a,b)=>a-b),floor=Es[Math.floor(Es.length*0.1)]??-100,peak=Es[Math.floor(Es.length*0.995)]??0,thr=Math.max(floor+8,peak-35);
   for(let f=0;f<E.length;f++){if(E[f]<thr+10)continue;const i=f*H;let cum=0;d[0]=1;

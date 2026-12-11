@@ -22,6 +22,9 @@ function ptRec(mode,k,ok){const S=ptGet(PTK)||{days:{},checkins:{}};S.days=S.day
 function curCal(){const V=ptGet(PVK),a=ST.cal,b=V&&V.cur;if(!a)return b||null;if(!b)return a;return(b.date||'')>(a.date||'')?b:a}
 function shareCal(c){const V=ptGet(PVK)||{best:{},hist:[]};V.cur=c;V.hist=(V.hist||[]).concat([c]).slice(-20);V.updated=Date.now();ptSet(PVK,V)}
 const scale=()=>{const c=curCal();return c?vxScale(c):null};
+/* the speaker's pitch range for the tracker: from 1.5 times below the bottom of the glides to 2 semitones above their top (+ margins) */
+const hzS=s=>100*Math.pow(2,s/12);
+const rangeOf=()=>{const c=curCal();if(!c||c.lo==null||c.hi==null)return null;return{lo:Math.max(55,hzS(Math.min(c.lo,c.slo??c.lo))/1.5),hi:Math.min(500,hzS(Math.max(c.hi,c.shi??c.hi)+2))}};
 
 /* ---------- sound out ---------- */
 let AC=null;
@@ -115,13 +118,16 @@ function svg2(r,nat){const W=300,H=110,pad=22,X=t=>pad+t*(W-2*pad),Y=v=>H-12-(v-
 /* ---------- analysis of a clip (same rules as « Paires de tons ») ---------- */
 function loudest(T){let S=vxSegs(T,0.35);if(!S.length)S=vxSegs(T,0.2);if(!S.length)return null;vxClean(T,S);
   const nv=z=>{let v=0;for(let f=z[0];f<=z[1];f++)if(T.F[f])v++;return v};return S.reduce((a,b)=>nv(b)>nv(a)?b:a)}
-function judgeSyl(x,t){const sc=scale();if(!sc)return{err:'cal'};if(x&&x.q)return{err:x.q};const T=vxTrack(x,SR),z=loudest(T);if(!z)return{err:'vide'};
+function judgeSyl(x,t){const sc=scale();if(!sc)return{err:'cal'};if(x&&x.q)return{err:x.q};const T=vxTrack(x,SR,rangeOf()),z=loudest(T);if(!z)return{err:'vide'};
   const lv=st=>Math.max(-1,Math.min(8,1+4*(st-sc.lo)/((sc.hi-sc.lo)||1))),P=vVoiced(T,z[0],z[1]),M=vxFeat1(P,lv);let j=vxRobust(M=>vxJudge1(t,M),M);
+  /* a low 3rd often turns creaky in its trough: the voice goes on but its pitch cannot be measured. A ✗ on « not low enough » would then be false. */
+  if(P.length>1&&t===3&&j.ok===false&&/descend qu|reste trop peu|trop haut \(/.test(j.msg)){let hole=0;for(let f=P[0].f;f<=P[P.length-1].f;f++)if(!T.F[f]&&T.E[f]>=z.m-28)hole++;
+    if(hole>0.25*(P[P.length-1].f-P[0].f+1))j={ok:null,edge:true,msg:'le creux passe en voix grinçante : le son continue mais sa hauteur n\'est pas mesurable, donc je ne tranche pas. C\'est souvent bon signe : un ton 3 natif grince souvent tout en bas.'}}
   if(P.length&&(t===3||t===4)){let eb=z[1];while(eb>z[0]&&T.E[eb]<z.m-28)eb--;const a=P[0].f,b=P[P.length-1].f;if(eb-b>0.25*(eb-a)){
     if(t===4&&j.ok===false&&/^chute de/.test(j.msg))j={ok:true,msg:`part de ${f1(Math.min(M.s,7))}, puis ta voix devient grinçante en tombant : la chute continue là où elle n'est plus mesurable`};
     else j.msg+=' · la fin, en voix grinçante, n\'est pas mesurable : c\'est normal en bas de la voix'}}
   return{j,curve:P.map(o=>[(o.f-z[0])/Math.max(1,z[1]-z[0]),lv(o.s)])}}
-function judgeWord(x,w){const sc=scale();if(!sc)return{err:'cal'};if(x&&x.q)return{err:x.q};const T=vxTrack(x,SR),z=loudest(T);if(!z)return{err:'vide'};return{row:vxRow(T,z,w,vxLv(sc))}}
+function judgeWord(x,w){const sc=scale();if(!sc)return{err:'cal'};if(x&&x.q)return{err:x.q};const T=vxTrack(x,SR,rangeOf()),z=loudest(T);if(!z)return{err:'vide'};return{row:vxRow(T,z,w,vxLv(sc))}}
 const NAT={};
 async function natCurve(h){if(h in NAT)return NAT[h];NAT[h]=null;try{const ab=await wordAB(h);if(!ab)return null;const x=await to8k(ab),T=vxTrack(x,SR),S=vxSegs(T,0.3);if(!S.length)return null;
   const z=[S[0][0],S[S.length-1][1]],lo=vSt(186),hi=vSt(394);NAT[h]=vVoiced(T,z[0],z[1]).map(o=>[(o.f-z[0])/Math.max(1,z[1]-z[0]),Math.max(0.5,Math.min(5.5,1+4*(o.s-lo)/(hi-lo)))])}catch(e){}return NAT[h]}
@@ -361,7 +367,7 @@ function phrSvg(curve,sy){const W=300,H=110,pad=22,X=t=>pad+t*(W-2*pad),Y=v=>H-1
   const ex={1:[5,5],2:[3,5],3:[2,1],4:[5,1],5:[3,3]};ASR.sandhi(sy).forEach(([s,t],i)=>{const a=ex[t]||[3,3],x0=(i+0.15)/n,x1=(i+0.85)/n;g+=`<polyline points="${X(x0)},${Y(a[0])} ${X(x1)},${Y(a[a.length-1])}" fill="none" stroke="var(--mut)" stroke-width="2" stroke-dasharray="4 4" opacity=".6"/>`});
   let d='',prev=-1;for(const p of curve){d+=(prev<0||p[0]-prev>0.05?'M':'L')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)+' ';prev=p[0]}
   return`<svg viewBox="0 0 ${W} ${H}" class="vsvg" role="img" aria-label="Ta courbe sur la phrase">${g}<path d="${d}" fill="none" stroke="var(--t4)" stroke-width="3" stroke-linecap="round"/></svg>`}
-function curveOf(clip){const T=vxTrack(clip,SR),S=vxSegs(T,0.3);if(!S.length)return[];const z=[S[0][0],S[S.length-1][1]],sc=scale(),lv=st=>sc?1+4*(st-sc.lo)/((sc.hi-sc.lo)||1):1+4*(st-vSt(90))/(vSt(330)-vSt(90));
+function curveOf(clip){const T=vxTrack(clip,SR,rangeOf()),S=vxSegs(T,0.3);if(!S.length)return[];const z=[S[0][0],S[S.length-1][1]],sc=scale(),lv=st=>sc?1+4*(st-sc.lo)/((sc.hi-sc.lo)||1):1+4*(st-vSt(90))/(vSt(330)-vSt(90));
   return vVoiced(T,z[0],z[1]).map(o=>[(o.f-z[0])/Math.max(1,z[1]-z[0]),lv(o.s)])}
 $('prec').onclick=async()=>{if(PBUSY||!PP)return;const p=PP;PBUSY=true;$('prec').disabled=true;window.speechSynthesis&&speechSynthesis.cancel();const cv=$('plive');cv.hidden=false;const L=Live(cv,4);L.reset();$('pstat').textContent='Parle…';
   let clip=null;try{clip=await capture({maxWait:5,maxDur:Math.min(9,1.5+0.45*p.sy.length),quiet:110,keep16:true,onPitch:(t,f)=>L.add(t,f)}).done}catch(e){$('pstat').textContent=errMsg('mic');PBUSY=false;$('prec').disabled=false;return}

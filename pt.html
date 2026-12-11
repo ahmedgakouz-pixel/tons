@@ -1143,7 +1143,7 @@ async function vxDecode(file){const ac=(typeof tpCtx==='function'&&tpCtx())||new
   try{const oc=new OfflineAudioContext(1,n,sr),src=oc.createBufferSource();src.buffer=ab;src.connect(oc.destination);src.start();x=(await oc.startRendering()).getChannelData(0)}
   catch(e){const y=ab.getChannelData(0),r=ab.sampleRate/sr;x=new Float32Array(n);for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.floor(i*r);j<Math.floor((i+1)*r)&&j<y.length;j++){s+=y[j];c++}x[i]=c?s/c:0}}
   return{x,sr,dur:ab.duration}}
-function vxTrack(x,sr){const W=Math.round(sr*0.04),H=Math.round(sr*0.01),tmin=Math.floor(sr/500),tmax=Math.ceil(sr/70),d=new Float32Array(tmax+2),E=[],F=[],C=[],Z=[];
+function vxTrack(x,sr,R){const W=Math.round(sr*0.04),H=Math.round(sr*0.01),tmin=Math.floor(sr/(R&&R.hi||500)),tmax=Math.ceil(sr/(R&&R.lo||70)),d=new Float32Array(tmax+2),E=[],F=[],C=[],Z=[];
   for(let i=0;i+W+tmax<x.length;i+=H){let e=0,zc=0;for(let j=0;j<W;j++){e+=x[i+j]*x[i+j];if(j&&(x[i+j]>=0)!==(x[i+j-1]>=0))zc++}Z.push(zc/W);E.push(10*Math.log10(e/W+1e-10));F.push(0);C.push(0)}
   const Es=[...E].sort((a,b)=>a-b),floor=Es[Math.floor(Es.length*0.1)]??-100,peak=Es[Math.floor(Es.length*0.995)]??0,thr=Math.max(floor+8,peak-35);
   for(let f=0;f<E.length;f++){if(E[f]<thr+10)continue;const i=f*H;let cum=0;d[0]=1;
@@ -1239,7 +1239,7 @@ function vxRow(T,z,w,lv){const c=vxCut(T,z),[[fa,ta],[fb,tb]]=shape(w.k),p1=vVoi
   const ok=j1.ok===false||j2.ok===false?false:j1.ok===null||(j2.ok===null&&w.k[1]!=='0')?null:true;
   return{...w,j1,j2,ok,curve:vVoiced(T,z[0],z[1]).map(o=>[(o.f-z[0])/Math.max(1,z[1]-z[0]),lv(o.s)]),cut:(c-z[0])/Math.max(1,z[1]-z[0])}}
 /* one word, recorded right after the model during the series: the loudest stretch of voice is the word */
-async function vxCheckOne(file,w){const sc=vxScale(VX.cur);if(!sc)return{err:'cal'};const{x,sr}=await vxDecode(file),T=vxTrack(x,sr);
+async function vxCheckOne(file,w){const sc=vxScale(VX.cur);if(!sc)return{err:'cal'};const c=VX.cur,hz=s=>100*Math.pow(2,s/12),R=c&&c.lo!=null&&c.hi!=null?{lo:Math.max(55,hz(Math.min(c.lo,c.slo??c.lo))/1.5),hi:Math.min(500,hz(Math.max(c.hi,c.shi??c.hi)+2))}:null;const{x,sr}=await vxDecode(file),T=vxTrack(x,sr,R);
   let S=vxSegs(T,0.35);if(!S.length)S=vxSegs(T,0.2);if(!S.length)return{err:'vide'};vxClean(T,S);
   const nv=z=>{let v=0;for(let f=z[0];f<=z[1];f++)if(T.F[f])v++;return v};const z=S.reduce((a,b)=>nv(b)>nv(a)?b:a);
   return{row:vxRow(T,z,w,vxLv(sc))}}
