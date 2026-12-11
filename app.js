@@ -475,9 +475,12 @@ document.querySelectorAll('#bnav [data-go]').forEach(b=>b.onclick=()=>go(b.datas
 
 /* ---------- backup, import (including the data of « Paires de tons ») ---------- */
 const DKEYS=['mestons-v1','tons-v1','tons-level','tons-gram','tons-gramrev','tons-imm','tons-jalons','tons-notes','tons-voix','tons-l1m','tons-nwseen','tons-mlog','tons-rem-day','tons-tp-on'];
-function shareFile(name,text,msgEl){const f=new File([text],name,{type:'application/json'});
-  if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:name}).catch(()=>{});
-  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove();if(msgEl)msgEl.textContent='Fichier téléchargé : '+name}
+/* Android shares only some file types: the JSON goes out as a .txt (text/plain); if sharing fails, it is downloaded instead, and a message always says what happened */
+async function shareFile(name,text,msgEl){name=name.replace(/\.json$/,'.txt');const f=new File([text],name,{type:'text/plain'}),say=t=>{if(msgEl)msgEl.textContent=t};
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});say('Envoyé : '+name);return}}
+  catch(e){if(e&&e.name==='AbortError'){say('Partage annulé.');return}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove();say(`Le partage n'a pas marché : fichier enregistré dans Téléchargements (${name}). Joins-le dans la conversation avec Claude avec le +.`)}
+  catch(e){say('Impossible de créer le fichier sur ce téléphone.')}}
 $('dexp').onclick=()=>{const o={app:'mestons',v:1,date:new Date().toISOString(),storage:{}};for(const k of DKEYS){const v=localStorage.getItem(k);if(v!==null)o.storage[k]=JSON.parse(v)}
   ST.lastExport=today();save();shareFile('mes-tons-'+today()+'.json',JSON.stringify(o),$('dmsg'))};
 $('dimp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;importText(await f.text())};
