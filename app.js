@@ -132,7 +132,7 @@ function judgeSyl(x,t){const sc=scale();if(!sc)return{err:'cal'};if(x&&x.q)retur
     if(t===4&&j.ok===false&&/^chute de/.test(j.msg))j={ok:true,msg:`part de ${f1(Math.min(M.s,7))}, puis ta voix devient grinçante en tombant : la chute continue là où elle n'est plus mesurable`};
     else j.msg+=' · la fin, en voix grinçante, n\'est pas mesurable : c\'est normal en bas de la voix'}}
   return{j,curve:P.map(o=>[(o.f-z[0])/Math.max(1,z[1]-z[0]),lv(o.s)])}}
-function judgeWord(x,w){const sc=scale();if(!sc)return{err:'cal'};if(x&&x.q)return{err:x.q};const T=vxTrack(x,SR,rangeOf()),z=loudest(T);if(!z)return{err:'vide'};return{row:vxRow(T,z,w,vxLv(sc))}}
+function judgeWord(x,w){const sc=scale();if(!sc)return{err:'cal'};if(x&&x.q)return{err:x.q};const row=vxPair(x,SR,rangeOf(),w,vxLv(sc));if(!row)return{err:'vide'};return{row}}
 const NAT={};
 async function natCurve(h){if(h in NAT)return NAT[h];NAT[h]=null;try{const ab=await wordAB(h);if(!ab)return null;const x=await to8k(ab),T=vxTrack(x,SR),S=vxSegs(T,0.3);if(!S.length)return null;
   const z=[S[0][0],S[S.length-1][1]],lo=vSt(186),hi=vSt(394);NAT[h]=vVoiced(T,z[0],z[1]).map(o=>[(o.f-z[0])/Math.max(1,z[1]-z[0]),Math.max(0.5,Math.min(5.5,1+4*(o.s-lo)/(hi-lo)))])}catch(e){}return NAT[h]}
