@@ -15,7 +15,7 @@ const VXL = process.env.VXL === undefined ? null : process.env.VXL === 'off' ? n
 const LEVEL = new Set(['s', 's0', 'e', 'm', 'mn', 'mx', 'h']);
 /* pair cells (position + tone) judged with the threshold common to all neighbours ('*') instead of one per neighbour:
    chosen in section 7 quater, where the per-neighbour threshold raised the ✗ on the Lingua Libre test voices */
-const COMMUN = new Set(['1-1', '1-4', '2-1', '2-2', '2-4']);
+const COMMUN = new Set(process.env.COMMUN !== undefined ? process.env.COMMUN.split(',').filter(Boolean) : ['1-1', '1-4', '2-1', '2-2', '2-4']);   // COMMUN= (empty) gives the version-15 tables
 const commun = (T, cells) => { const o = JSON.parse(JSON.stringify(T)); for (const c of cells) { const [p, t] = c.split('-'); if (o[p] && o[p][t]) o[p][t] = { n: o[p][t].n, '*': o[p][t]['*'] }; } return o; };
 const NMIN = 100;                                    // a VXT cell needs at least this many examples
 const log = (...a) => console.error(...a);
@@ -158,7 +158,7 @@ function cvSyl(marge, shift = 0, detect = false) {
   }
   return out;
 }
-function cvWord(marge, shift = 0, detect = false, tf = T => T) {
+function cvWord(marge, shift = 0, detect = false, tf = T => commun(T, COMMUN)) {
   const out = [];
   for (const v of WV) {
     setTables(ctxN, tf(learnPairs(N_w.filter(r => r.v !== v.name), marge)), null, marge[2]);
