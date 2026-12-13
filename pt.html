@@ -1306,7 +1306,7 @@ function vxPair(x,sr,R,w,lv){const T=vxTrack(x,sr,R),z=vxPick(T);if(!z)return nu
   const dd=m1-m2;row.weak=dd;if(dd>=20&&row.j2&&w.k[1]!=='0')row.j2={...row.j2,msg:row.j2.msg+` · ta 2e syllabe est ${Math.round(dd)} dB plus faible que la 1re (chez les natifs, presque toujours moins de 6 dB) : ne l'avale pas, garde ta voix jusqu'au bout`};
   return row}
 /* one word, recorded right after the model during the series: the loudest stretch of voice is the word */
-async function vxCheckOne(file,w){const sc=vxScale(VX.cur);if(!sc)return{err:'cal'};const c=VX.cur,hz=s=>100*Math.pow(2,s/12),R=c&&c.lo!=null&&c.hi!=null?{lo:Math.max(55,hz(Math.min(c.lo,c.slo??c.lo))/1.5),hi:Math.min(500,hz(Math.max(c.hi,c.shi??c.hi)+2))}:null;const{x,sr}=await vxDecode(file);const row=vxPair(x,sr,R,w,vxLv(sc));if(!row)return{err:'vide'};return{row}}
+async function vxCheckOne(file,w){const sc=vxScale(VX.cur);if(!sc)return{err:'cal'};const R=vxRange(VX.cur);const{x,sr}=await vxDecode(file);const row=vxPair(x,sr,R,w,vxLv(sc));if(!row)return{err:'vide'};return{row}}
 const vxRowHTML=(w,i)=>`<div class="vrow ${w.ok===null?'unk':w.ok?'ok':'ko'}"><div><span class="mz">${esc(w.h)}</span> ${esc(w.py||'')} · ${lab(w.k)} <b>${w.ok===null?'?':w.ok?'✓':'✗'}</b></div>
         <div class="small">1re : ${esc(w.j1.msg)}${w.k[1]!=='0'?` · 2e : ${esc(w.j2.msg)}`:''}</div><div class="vfig" data-i="${i}">${vxSvg(w,null)}</div></div>`;
 /* the native model's curve, on the speaker's own fixed scale (186–394 Hz) */
@@ -1369,16 +1369,26 @@ const VXC1={1:[['m','<',v=>`se tient à ${f1(v)} : trop bas, le ton 1 se tient �
   4:[['pre','>',v=>`monte d'abord de ${f1(v)} : le ton 4 attaque directement en haut`],['s','<',v=>`démarre à ${f1(v)} : trop bas, il attaque en haut`],['d','>',v=>`chute de ${f1(Math.max(0,-v))} seulement : il tombe jusqu'en bas`]]};
 function vxJudge1(t,M){if(!M)return{ok:null,msg:'pas assez de voix mesurée'};const c=v=>f1(Math.min(v,7));
   return vxRule(VXC1[t],VXT1[t],M,{ok:true,msg:t===1?`plat, à ${c(M.m)}`:t===3?`descend à ${c(M.mn)}`:`${c(M.s)} → ${c(M.e)}`},t,[1,2,3,4].filter(u=>u!=t).map(u=>[u,(VXT1[u]||{}).g]))}
-async function vxCheckSyl(file,t){const sc=vxScale(VX.cur);if(!sc)return{err:'cal'};const{x,sr}=await vxDecode(file),T=vxTrack(x,sr);
-  let S=vxSegs(T,0.35);if(!S.length)S=vxSegs(T,0.2);if(!S.length)return{err:'vide'};vxClean(T,S);
-  const nv=z=>{let v=0;for(let f=z[0];f<=z[1];f++)if(T.F[f])v++;return v},z=S.reduce((a,b)=>nv(b)>nv(a)?b:a),lv=st=>Math.max(-1,Math.min(8,1+4*(st-sc.lo)/((sc.hi-sc.lo)||1)));
-  const P=vVoiced(T,z[0],z[1]),M=vxFeat1(P,lv);let j=vxRobust(M=>vxJudge1(t,M),M);
-  /* at the bottom of the voice the sound often turns creaky: still loud, but with no pitch to measure */
+/* the speaker's pitch range for the tracker, from the calibration: from 1.5 times below the bottom of the glides to 4 semitones
+   above the highest of the glides, the syllables and the 1st tone. A low voice whose glides stop near its 1st tone otherwise loses
+   the high start of a 4th tone (natives, low voice: 1st syllables in tone 4 with ✗, mostly « démarre trop bas »). */
+function vxRange(c){if(!c||c.lo==null||c.hi==null)return null;const hz=s=>100*Math.pow(2,s/12);return{lo:Math.max(55,hz(Math.min(c.lo,c.slo??c.lo))/1.5),hi:Math.min(500,hz(Math.max(c.hi,c.shi??c.hi)+2))}}
+/* one syllable alone (Tons seuls), from the raw recording at sr, with the speaker's range R and scale sc: the same judge for
+   Mes tons and the series page */
+function vxSyl(x,sr,R,sc,t){const T=vxTrack(x,sr,R),z=vxPick(T);if(!z)return{err:'vide'};
+  const lv=st=>Math.max(-1,Math.min(8,1+4*(st-sc.lo)/((sc.hi-sc.lo)||1))),P=vxOx(vVoiced(T,z[0],z[1]),t),M=vxFeat1(P,lv);let j=vxRobust(M=>vxJudge1(t,M),M);
+  j=vxOct(j,t,M);
+  /* a low 3rd often turns creaky in its trough (the advice given to learners, and what natives do): the voice goes on but its pitch
+     cannot be measured there. Then the 3rd is judged on what can be measured: where it starts and how high it comes back. */
+  if(P.length>1&&t===3&&M){let hole=0;for(let f=P[0].f;f<=P[P.length-1].f;f++)if(!T.F[f]&&T.E[f]>=z.m-28)hole++;
+    if(hole>0.25*(P[P.length-1].f-P[0].f+1)){const c=v=>f1(Math.min(v,7));
+      j=vxOct(vxRobust(M=>vxRule(VXC1[3].filter(([k])=>k==='e'||k==='s'),VXT1[3],M,{ok:true,msg:`part de ${c(M.s)} et descend jusque dans la voix grinçante (le bas grince : c'est normal, il n'est juste pas mesurable)`}),M),t,M)}}
   if(P.length&&(t===3||t===4)){let eb=z[1];while(eb>z[0]&&T.E[eb]<z.m-28)eb--;const a=P[0].f,b=P[P.length-1].f;if(eb-b>0.25*(eb-a)){
-    /* a 4 that starts high and then turns creaky has fallen: creak only comes low in the voice */
     if(t===4&&j.ok===false&&/^chute de/.test(j.msg))j={ok:true,msg:`part de ${f1(Math.min(M.s,7))}, puis ta voix devient grinçante en tombant : la chute continue là où elle n'est plus mesurable`};
     else j.msg+=' · la fin, en voix grinçante, n\'est pas mesurable : c\'est normal en bas de la voix'}}
   return{j,curve:P.map(o=>[(o.f-z[0])/Math.max(1,z[1]-z[0]),lv(o.s)])}}
+/* judged exactly as in Mes tons (judgeSyl): the shared vxSyl, with the speaker's range and the octave corrections */
+async function vxCheckSyl(file,t){const sc=vxScale(VX.cur);if(!sc)return{err:'cal'};const{x,sr}=await vxDecode(file);return vxSyl(x,sr,vxRange(VX.cur),sc,t)}
 function vxSvg1(curve,t,best){const W=300,H=120,pad=22,X=v=>pad+v*(W-2*pad),Y=v=>H-10-(Math.max(0.5,Math.min(7,v))-0.5)*(H-20)/6.5;let g='';
   for(let v=1;v<=5;v++)g+=`<line x1="${pad}" x2="${W-pad}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="4" y="${Y(v)+4}" font-size="10" fill="var(--mut)">${v}</text>`;
   const ex={1:[5,5],2:[3,5],3:[2,1,1,4],4:[5,1]}[t];g+=`<polyline points="${ex.map((v,i)=>`${X(0.06+0.88*i/(ex.length-1))},${Y(v)}`).join(' ')}" fill="none" stroke="var(--mut)" stroke-width="2" stroke-dasharray="4 4" opacity=".6"/>`;

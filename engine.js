@@ -144,6 +144,23 @@ const VXC1={1:[['m','<',v=>`se tient à ${f1(v)} : trop bas, le ton 1 se tient �
   4:[['pre','>',v=>`monte d'abord de ${f1(v)} : le ton 4 attaque directement en haut`],['s','<',v=>`démarre à ${f1(v)} : trop bas, il attaque en haut`],['d','>',v=>`chute de ${f1(Math.max(0,-v))} seulement : il tombe jusqu'en bas`]]};
 function vxJudge1(t,M){if(!M)return{ok:null,msg:'pas assez de voix mesurée'};const c=v=>f1(Math.min(v,7));
   return vxRule(VXC1[t],VXT1[t],M,{ok:true,msg:t===1?`plat, à ${c(M.m)}`:t===3?`descend à ${c(M.mn)}`:`${c(M.s)} → ${c(M.e)}`},t,[1,2,3,4].filter(u=>u!=t).map(u=>[u,(VXT1[u]||{}).g]))}
+/* the speaker's pitch range for the tracker, from the calibration: from 1.5 times below the bottom of the glides to 2 semitones
+   above their top, so that a harmonic cannot be taken for the pitch. Shared by Mes tons and the series page. */
+function vxRange(c){if(!c||c.lo==null||c.hi==null)return null;const hz=s=>100*Math.pow(2,s/12);return{lo:Math.max(55,hz(Math.min(c.lo,c.slo??c.lo))/1.5),hi:Math.min(500,hz(Math.max(c.hi,c.shi??c.hi)+2))}}
+/* one syllable alone (Tons seuls), from the raw recording at sr, with the speaker's range R and scale sc: the same judge for
+   Mes tons and the series page */
+function vxSyl(x,sr,R,sc,t){const T=vxTrack(x,sr,R),z=vxPick(T);if(!z)return{err:'vide'};
+  const lv=st=>Math.max(-1,Math.min(8,1+4*(st-sc.lo)/((sc.hi-sc.lo)||1))),P=vxOx(vVoiced(T,z[0],z[1]),t),M=vxFeat1(P,lv);let j=vxRobust(M=>vxJudge1(t,M),M);
+  j=vxOct(j,t,M);
+  /* a low 3rd often turns creaky in its trough (the advice given to learners, and what natives do): the voice goes on but its pitch
+     cannot be measured there. Then the 3rd is judged on what can be measured: where it starts and how high it comes back. */
+  if(P.length>1&&t===3&&M){let hole=0;for(let f=P[0].f;f<=P[P.length-1].f;f++)if(!T.F[f]&&T.E[f]>=z.m-28)hole++;
+    if(hole>0.25*(P[P.length-1].f-P[0].f+1)){const c=v=>f1(Math.min(v,7));
+      j=vxOct(vxRobust(M=>vxRule(VXC1[3].filter(([k])=>k==='e'||k==='s'),VXT1[3],M,{ok:true,msg:`part de ${c(M.s)} et descend jusque dans la voix grinçante (le bas grince : c'est normal, il n'est juste pas mesurable)`}),M),t,M)}}
+  if(P.length&&(t===3||t===4)){let eb=z[1];while(eb>z[0]&&T.E[eb]<z.m-28)eb--;const a=P[0].f,b=P[P.length-1].f;if(eb-b>0.25*(eb-a)){
+    if(t===4&&j.ok===false&&/^chute de/.test(j.msg))j={ok:true,msg:`part de ${f1(Math.min(M.s,7))}, puis ta voix devient grinçante en tombant : la chute continue là où elle n'est plus mesurable`};
+    else j.msg+=' · la fin, en voix grinçante, n\'est pas mesurable : c\'est normal en bas de la voix'}}
+  return{j,curve:P.map(o=>[(o.f-z[0])/Math.max(1,z[1]-z[0]),lv(o.s)])}}
 function shape(k){const a=+k[0],b=+k[1];
   const f={1:[5,5],2:[3,5],3:b===3?[3,5]:[2,1],4:b===4?[5,3]:[5,1]}[a];
   const s=b===0?[[0,0,0,2,3,4,1][a+2]||2]:{1:[5,5],2:[3,5],3:[2,1,4],4:[5,1]}[b];

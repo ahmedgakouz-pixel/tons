@@ -46,6 +46,10 @@ if (process.argv.includes('--fix')) {
   // a missing one goes just before the next engine definition that pt.html has (engine order), with its comment
   for (const n of miss) {
     const next = names.slice(names.indexOf(n) + 1).find(x => P().get(x));
+    if (!next) { // the last ones: just after the previous engine definition that pt.html has
+      const prev = names.slice(0, names.indexOf(n)).reverse().find(x => P().get(x)), at = P().get(prev);
+      pt = pt.slice(0, at.end) + '\n' + E.get(n).comment + E.get(n).text + pt.slice(at.end); continue;
+    }
     const at = P().get(next), pc = at.comment && pt.slice(at.start - at.comment.length, at.start) === at.comment ? at.start - at.comment.length : at.start;
     pt = pt.slice(0, pc) + E.get(n).comment + E.get(n).text + '\n' + pt.slice(pc);
   }
