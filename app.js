@@ -119,15 +119,13 @@ function svg2(r,nat){const W=300,H=110,pad=22,X=t=>pad+t*(W-2*pad),Y=v=>H-12-(v-
 function loudest(T){let S=vxSegs(T,0.35);if(!S.length)S=vxSegs(T,0.2);if(!S.length)return null;vxClean(T,S);
   const nv=z=>{let v=0;for(let f=z[0];f<=z[1];f++)if(T.F[f])v++;return v};return S.reduce((a,b)=>nv(b)>nv(a)?b:a)}
 function judgeSyl(x,t){const sc=scale();if(!sc)return{err:'cal'};if(x&&x.q)return{err:x.q};const T=vxTrack(x,SR,rangeOf()),z=loudest(T);if(!z)return{err:'vide'};
-  const lv=st=>Math.max(-1,Math.min(8,1+4*(st-sc.lo)/((sc.hi-sc.lo)||1))),P=vVoiced(T,z[0],z[1]),M=vxFeat1(P,lv);let j=vxRobust(M=>vxJudge1(t,M),M);
+  const lv=st=>Math.max(-1,Math.min(8,1+4*(st-sc.lo)/((sc.hi-sc.lo)||1))),P=vxOx(vVoiced(T,z[0],z[1]),t),M=vxFeat1(P,lv);let j=vxRobust(M=>vxJudge1(t,M),M);
   j=vxOct(j,t,M);
   /* a low 3rd often turns creaky in its trough (the advice given to learners, and what natives do): the voice goes on but its pitch
      cannot be measured there. Then the 3rd is judged on what can be measured: where it starts and how high it comes back. */
   if(P.length>1&&t===3&&M){let hole=0;for(let f=P[0].f;f<=P[P.length-1].f;f++)if(!T.F[f]&&T.E[f]>=z.m-28)hole++;
     if(hole>0.25*(P[P.length-1].f-P[0].f+1)){const c=v=>f1(Math.min(v,7));
-      j=vxRobust(M=>M.e>5?{ok:false,msg:`remonte jusqu'à ${c(M.e)} après la voix grinçante : trop haut, le ton 3 remonte à peine (vers 4), sinon il ressemble à un ton 2`}
-        :M.s>4.1?{ok:false,msg:`démarre à ${c(M.s)} : trop haut, le ton 3 part du milieu (2 à 3) avant de descendre`}
-        :{ok:true,msg:`part de ${c(M.s)} et descend jusque dans la voix grinçante (le bas grince : c'est normal, il n'est juste pas mesurable)`},M)}}
+      j=vxOct(vxRobust(M=>vxRule(VXC1[3].filter(([k])=>k==='e'||k==='s'),VXT1[3],M,{ok:true,msg:`part de ${c(M.s)} et descend jusque dans la voix grinçante (le bas grince : c'est normal, il n'est juste pas mesurable)`}),M),t,M)}}
   if(P.length&&(t===3||t===4)){let eb=z[1];while(eb>z[0]&&T.E[eb]<z.m-28)eb--;const a=P[0].f,b=P[P.length-1].f;if(eb-b>0.25*(eb-a)){
     if(t===4&&j.ok===false&&/^chute de/.test(j.msg))j={ok:true,msg:`part de ${f1(Math.min(M.s,7))}, puis ta voix devient grinçante en tombant : la chute continue là où elle n'est plus mesurable`};
     else j.msg+=' · la fin, en voix grinçante, n\'est pas mesurable : c\'est normal en bas de la voix'}}
