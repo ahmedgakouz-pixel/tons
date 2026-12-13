@@ -930,15 +930,19 @@ function renderSuivi(){heat($('hp'),'perc');heat($('hr'),'prod');renderWeekly();
 /* ---------- weekly review (PDCA): check the numbers, one problem, its cause, one action, then judge last week's action ---------- */
 function activeEar(){for(const J of JALONS)for(const it of J.items)if(it.auto&&!it.auto.f&&!JL.done[J.id+'.'+it.id]&&(!J.after||JL.done[J.after]))return{J,it};return null}
 function rvKPI(){const td=today(),k={};const A=activeEar();
-  if(A){const r=roll7(A.it.auto.re,td),p=roll7(A.it.auto.re,addDays(td,-7)),P0=jlPath(A.J,A.it.auto);k.ear={lab:A.it.auto.lab,v:r.n?r.ok/r.n:null,n:r.n,prev:p.n?p.ok/p.n:null,plan:P0&&P0.last?P0.plan(P0.last.d):null}}
+  /* level 1 in duel mode: the duel score (e1..e4, chance 50 %); the a70 path and milestone are four-choice only, so no path is compared to it */
+  if(A){const du=A.it.id==='a70'&&L1M.m==='duel',re=du?/^e[1-4]$/:A.it.auto.re,r=roll7(re,td),p=roll7(re,addDays(td,-7)),P0=du?null:jlPath(A.J,A.it.auto);
+    k.ear={lab:A.it.auto.lab,du,ch:du?0.5:{s75:0.25,a70:0.25}[A.it.id]??null,v:r.n?r.ok/r.n:null,n:r.n,prev:p.n?p.ok/p.n:null,plan:P0&&P0.last?P0.plan(P0.last.d):null}}
   let cf={};for(let i=0;i<7;i++){const c=(S.days[addDays(td,-i)]||{}).conf||{};for(const q in c)cf[q]=(cf[q]||0)+c[q]}
   const pc=pairConf(cf),tot=DP.reduce((a,p)=>a+pc[p],0),top=DP.reduce((a,p)=>pc[p]>pc[a]?p:a,DP[0]);if(tot)k.conf={pair:top,n:pc[top],tot};
-  /* regularity: today only counts once it is done; otherwise the 7 days end yesterday (an unfinished day is not a missed one) */
-  const reg=f=>{const t=(S.days[td]||{})[f],o=t?0:1;let n=0;for(let i=o;i<o+7;i++)if((S.days[addDays(td,-i)]||{})[f])n++;return n};k.days={p:reg('doneP'),r:reg('doneR')};
+  /* regularity: a day counts as soon as it holds an answer of that kind (any level or mode, imported days too), not only a finished series;
+     today counts once it has one, otherwise the 7 days end yesterday (a day not started yet is not a missed one) */
+  const has=(id,ms)=>ms.some(m=>sumC((S.days[id]||{})[m],1)>0),reg=ms=>{const o=has(td,ms)?0:1;let n=0;for(let i=o;i<o+7;i++)if(has(addDays(td,-i),ms))n++;return n};
+  k.days={p:reg(['perc']),r:reg(['prod','pchk','t1'])};
   let g=[0,0];for(let i=0;i<7;i++){const h=(GR.hist||{})[addDays(td,-i)];if(h){g[0]+=h[0];g[1]+=h[1]}}if(g[1])k.gram=g;return k}
 const pc0=v=>v==null?'–':Math.round(100*v)+' %';
 function rvKPIhtml(k){const L=[];
-  if(k.ear){const d=k.ear.plan!=null&&k.ear.v!=null?Math.round(100*(k.ear.v-k.ear.plan)):null;L.push(`<b>Oreille</b> (${esc(k.ear.lab.replace(/^Oreille · /,'').replace(/ ≥.*/,''))}) : ${pc0(k.ear.v)}${k.ear.prev!=null?`, semaine d'avant ${pc0(k.ear.prev)}`:''}${d!=null?` · trajectoire ${pc0(k.ear.plan)}, ${Math.abs(d)<=1?'dans les temps':d>0?`<span style="color:var(--ok)">en avance de ${d} pts</span>`:`<span style="color:var(--t1)">en retard de ${-d} pts</span>`}`:''}`)}
+  if(k.ear){const d=k.ear.plan!=null&&k.ear.v!=null?Math.round(100*(k.ear.v-k.ear.plan)):null;L.push(`<b>Oreille</b> (${esc(k.ear.lab.replace(/^Oreille · /,'').replace(/ ≥.*/,''))}${k.ear.du?', duels à 2 choix':k.ear.lab.includes('niveau 1')?', 4 choix':''}) : ${pc0(k.ear.v)}${k.ear.ch?` (hasard ${pc0(k.ear.ch)})`:''}${k.ear.prev!=null?`, semaine d'avant ${pc0(k.ear.prev)}`:''}${k.ear.du?' · pas de trajectoire en duel : le jalon se mesure en 4 choix':''}${d!=null?` · trajectoire ${pc0(k.ear.plan)}, ${Math.abs(d)<=1?'dans les temps':d>0?`<span style="color:var(--ok)">en avance de ${d} pts</span>`:`<span style="color:var(--t1)">en retard de ${-d} pts</span>`}`:''}`)}
   if(k.conf)L.push(`<b>Confusion principale</b> : ${k.conf.pair[0]} ↔ ${k.conf.pair[1]} (${k.conf.n} des ${k.conf.tot} erreurs)`);
   L.push(`<b>Régularité</b> : série Oreille ${k.days.p}/7 jours, Production ${k.days.r}/7 jours`);
   if(k.gram)L.push(`<b>Rappels de grammaire</b> : ${k.gram[0]}/${k.gram[1]} sus`);return L.join('<br>')}

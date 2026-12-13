@@ -479,14 +479,15 @@ async function shareFile(name,text,msgEl){name=name.replace(/\.json$/,'.txt');co
   catch(e){if(e&&e.name==='AbortError'){say('Partage annulé.');return}}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove();say(`Le partage n'a pas marché : fichier enregistré dans Téléchargements (${name}). Joins-le dans la conversation avec Claude avec le +.`)}
   catch(e){say('Impossible de créer le fichier sur ce téléphone.')}}
-$('dexp').onclick=()=>{const o={app:'mestons',v:1,date:new Date().toISOString(),storage:{}};for(const k of DKEYS){const v=localStorage.getItem(k);if(v!==null)o.storage[k]=JSON.parse(v)}
-  ST.lastExport=today();save();shareFile('mes-tons-'+today()+'.json',JSON.stringify(o),$('dmsg'))};
+/* some keys hold plain text, not JSON (tons-rem-day is a bare date): JSON.parse threw and the button silently did nothing */
+$('dexp').onclick=()=>{try{const o={app:'mestons',v:1,date:new Date().toISOString(),storage:{}};for(const k of DKEYS){const v=localStorage.getItem(k);if(v!==null)try{o.storage[k]=JSON.parse(v)}catch(e){o.storage[k]=v}}
+  ST.lastExport=today();save();shareFile('mes-tons-'+today()+'.json',JSON.stringify(o),$('dmsg'))}catch(e){$('dmsg').textContent='Export impossible : '+(e&&e.message||e)}};
 $('dimp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;importText(await f.text())};
 $('dpgo').onclick=()=>{const t=$('dpaste').value.trim();if(t)importText(t).then(()=>{$('dpaste').value=''})};
 async function importText(txt){let o;try{o=JSON.parse(txt)}catch(err){$('dmsg').textContent='Texte ou fichier illisible : vérifie que tout a été copié.';return}
   if(!o||!o.storage){$('dmsg').textContent='Ce fichier ne vient pas de Mes tons.';return}
   if(!confirm('Importer ce fichier ? Il remplace les données de ce téléphone pour : '+Object.keys(o.storage).join(', ')))return;
-  for(const k in o.storage)if(DKEYS.includes(k))localStorage.setItem(k,JSON.stringify(o.storage[k]));
+  for(const k in o.storage)if(DKEYS.includes(k))localStorage.setItem(k,typeof o.storage[k]==='string'?o.storage[k]:JSON.stringify(o.storage[k]));
   try{Object.assign(ST,JSON.parse(localStorage.getItem(SK)||'{}'))}catch(err){}
   const V=ptGet(PVK);if(V&&V.cur&&!ST.cal){ST.cal=V.cur;save()}
   if(V&&V.best)for(const t in V.best)if(!ST.best[t]){ST.best[t]=V.best[t];save()}
