@@ -314,6 +314,41 @@ if (LV.length) {
   }
 }
 
+/* =================== AISHELL-3 speakers: TEST voices only (judged with the app tables, never learned from) =================== */
+const AV = L.a3Voices(ctxN);
+if (AV.length) {
+  const B = JSON.parse(fs.readFileSync(path.join(L.CACHE, 'aishell3', 'bilan.json'), 'utf8')), all = Object.values(B);
+  const H = AV.filter(v => v.sexe === 'male'), F = AV.filter(v => v.sexe === 'female');
+  say('\n## 7 quinquies. Voix AISHELL-3 (test seulement)\n');
+  say('AISHELL-3 (OpenSLR 93, Apache 2.0), partie test, préparée par `aishell3.mjs`. Les phrases du corpus n\'ont presque jamais de pause de 150 ms à l\'intérieur : on juge donc les enregistrements qui sont **un mot de 2 syllabes dit seul**. Jugés avec les tables de la section 7, qui ne les ont jamais vus. Étalonnage : `calWord` comme les voix de mots, sur ses mots dits seuls et sur des mots de 2 syllabes découpés dans ses phrases (150 phrases au plus).\n');
+  say(`Locuteurs ayant au moins un mot dit seul : ${all.length} (${all.filter(b => b.sexe === 'male').length} hommes, ${all.filter(b => b.sexe === 'female').length} femmes). Mots dits seuls : ${all.reduce((a, b) => a + b.seuls, 0)}. **Retenus : ${AV.length} locuteurs (${H.length} hommes, ${F.length} femmes), ${AV.reduce((a, v) => a + v.clips.length, 0)} mots.**\n`);
+  const why = {}, ex = {}; for (const b of all) for (const [k, n] of Object.entries(b.why)) { why[k] = (why[k] || 0) + n; (ex[k] = ex[k] || []).push(...(b.ex[k] || [])); }
+  say('Mots écartés, par raison (dans cet ordre de contrôle) :\n'); for (const [k, n] of Object.entries(why).sort((a, b) => b[1] - a[1])) if (n) say(`- ${n} × ${k}${ex[k].length ? ' — ex. : ' + ex[k].slice(0, 4).join(' ; ') : ''}`);
+  for (const v of AV) { log('décodage', v.name); X[v.name] = await L.decodeAll(v.name, [...v.clips, ...v.cal].filter(c => !c.out)); }
+  say('\n| Voix | sexe | mots jugés | mots d\'étalonnage | t1 (Hz) | t3 (Hz) | n t1 | n t3 | écart t1−t3 (demi-tons) | échelle 1 → 5 (Hz) |'); say('|---|---|---|---|---|---|---|---|---|---|');
+  const AW = [], LOW = new Set();
+  for (const v of AV) {
+    const c = L.calWord(ctxN, { clips: [...v.clips, ...v.cal] }, X[v.name]), sc = ctxN.vxScale(c), fb = !(c.t1 - c.t3 >= 4); if (fb) LOW.add(v.name);
+    say(`| ${v.name} | ${v.sexe === 'male' ? 'H' : 'F'} | ${v.clips.filter(x => !x.out).length} | ${v.cal.filter(x => !x.out).length} | ${isFinite(c.t1) ? L.hzOf(c.t1) : '–'} | ${isFinite(c.t3) ? L.hzOf(c.t3) : '–'} | ${c.n11} | ${c.n3} | ${isFinite(c.t1 - c.t3) ? (c.t1 - c.t3).toFixed(1) : '–'} | ${L.hzOf(sc.lo)} → ${L.hzOf(sc.hi)}${fb ? ' (repli)' : ''} |`);
+    setTables(ctxN, TAB, TAB1, VXL); AW.push(...runWord(ctxN, v, c).map(r => ({ ...r, sexe: v.sexe, utt: v.clips.find(x => x.h === r.h)?.utt })));
+  }
+  say(`\nVoix dont l'écart t1−t3 est sous 4 demi-tons (ou sans t1 / t3 : l'appli leur donne l'échelle de repli) : **${[...LOW].join(', ') || 'aucune'}**. Les tableaux ci-dessous les mettent à part.\n`);
+  const tabPT = (title, rows) => {
+    say(`\n### ${title}\n`); say('| Position | Ton ' + H5); say('|---|---' + S5);
+    for (const pos of [1, 2]) for (const t of '1234') { const R0 = rows.filter(r => r.pos === pos && r.t === t && r.claim === t); if (R0.length) say(`| ${pos} | ${t} | ${cells(cnt(R0))} |`); }
+    say(`| toutes | tous | ${cells(cnt(rows))} |`);
+  };
+  const hi = AW.filter(r => !LOW.has(r.v));
+  tabPT('Total (écart ≥ 4)', hi); tabPT('Hommes (écart ≥ 4)', hi.filter(r => r.sexe === 'male')); tabPT('Femmes (écart ≥ 4)', hi.filter(r => r.sexe === 'female'));
+  tabPT('À part : voix dont l\'écart est sous 4 (échelle de repli)', AW.filter(r => LOW.has(r.v)));
+  say('\n### Par locuteur (toutes positions et tous tons)\n'); say('| Voix | sexe | ' + H5.slice(2)); say('|---|---' + S5);
+  for (const v of AV) say(`| ${v.name}${LOW.has(v.name) ? ' (repli)' : ''} | ${v.sexe === 'male' ? 'H' : 'F'} | ${cells(cnt(AW.filter(r => r.v === v.name)))} |`);
+  say('\nCe qui fait les ✗ (voix AISHELL-3, écart ≥ 4) :\n'); for (const [m, n] of topMsg(hi)) say(`- ${n} × « ${m} »`);
+  say('\nCe qui fait les « à la limite » (écart ≥ 4) :\n'); for (const [m, n] of topMsg(hi.filter(r => r.c === 'lim').map(r => ({ ...r, c: 'ko' })))) say(`- ${n} × « ${m} »`);
+  say('\nExemples de ✗ à écouter, voix à écart ≥ 4 d\'abord, puis voix en repli (fichiers dans `tests/.cache/aishell3/mots/<locuteur>/`) :\n'); say('| Locuteur | Enregistrement | Mot | k | Position | Message |'); say('|---|---|---|---|---|---|');
+  const seen = new Set(); for (const r of [...hi, ...AW.filter(r => LOW.has(r.v))].filter(r => r.c === 'ko')) {  if (seen.size >= 10 || seen.has(r.v + r.h)) continue; seen.add(r.v + r.h); say(`| ${r.v} | ${r.utt}_${r.h}.wav | ${r.h} | ${r.k} | ${r.pos} | ${(r.msg || '').replace(/\|/g, '/')} |`); }   // voices with gap ≥ 4 first, then the others
+}
+
 /* =================== Ahmed's recordings =================== */
 const SIG = fs.readdirSync(L.ROOT).filter(f => /^signalements-.*\.(txt|json)$/.test(f));
 if (SIG.length) {

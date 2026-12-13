@@ -105,9 +105,9 @@ export function syllableVoices() {
   return V;
 }
 /* the two word voices; each word gets its realized tones and a reason if it is left out */
-const checker = ctx => (h, py, k) => {
+const checker = (ctx, yibu = false) => (h, py, k) => {   // yibu: 一/不 allowed (their k already holds the sandhi)
   let sy; try { sy = ctx.$('ASR').parse(py); } catch (e) { sy = null; }
-  if (/[一不]/.test(h)) return '一/不 : ton changeant';
+  if (!yibu && /[一不]/.test(h)) return '一/不 : ton changeant';
   if (!/^[1-4][0-4]$/.test(k)) return 'combinaison ' + k;
   if (!sy || sy.length !== 2) return 'pinyin non découpé en 2 syllabes';
   const pk = sy.map(a => a[1]).join('').replace(/5/g, '0');
@@ -122,6 +122,15 @@ export function llVoices(ctx) {
     name: 'LL-' + s, kind: 'word', clips: JSON.parse(fs.readFileSync(path.join(base, s, 'list.json'), 'utf8'))
       .map(w => ({ id: 'll:' + w.h, h: w.h, py: w.py, k: w.k, out: check(w.h, w.py, w.k), buf: () => fs.readFileSync(path.join(base, s, w.file)) }))
   }));
+}
+/* AISHELL-3 speakers cut by aishell3.mjs into .cache/aishell3/ : TEST voices only, never used to learn tables.
+   clips = his 2-syllable words said alone (judged); cal = words cut from his sentences (calibration only, with clips, as calWord does) */
+export function a3Voices(ctx) {
+  const base = path.join(CACHE, 'aishell3'), check = checker(ctx, true), bf = path.join(base, 'bilan.json');
+  if (!fs.existsSync(bf)) return [];
+  const B = JSON.parse(fs.readFileSync(bf, 'utf8')), rd = (sub, s) => { const f = path.join(base, sub, s, 'list.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : []; };
+  const mk = (sub, s) => w => ({ id: sub + ':' + w.utt + ':' + w.h, h: w.h, py: w.py, k: w.k, utt: w.utt, out: check(w.h, w.py, w.k), file: path.join(base, sub, s, w.file), buf: () => fs.readFileSync(path.join(base, sub, s, w.file)) });
+  return Object.keys(B).filter(s => B[s].gardes).map(s => ({ name: 'A3-' + s, kind: 'word', sexe: B[s].sexe, clips: rd('mots', s).map(mk('mots', s)), cal: rd('cal', s).map(mk('cal', s)) }));
 }
 export function wordVoices(ctx) {
   const check = checker(ctx);
