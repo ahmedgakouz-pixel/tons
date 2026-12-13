@@ -105,16 +105,26 @@ export function syllableVoices() {
   return V;
 }
 /* the two word voices; each word gets its realized tones and a reason if it is left out */
+const checker = ctx => (h, py, k) => {
+  let sy; try { sy = ctx.$('ASR').parse(py); } catch (e) { sy = null; }
+  if (/[一不]/.test(h)) return '一/不 : ton changeant';
+  if (!/^[1-4][0-4]$/.test(k)) return 'combinaison ' + k;
+  if (!sy || sy.length !== 2) return 'pinyin non découpé en 2 syllabes';
+  const pk = sy.map(a => a[1]).join('').replace(/5/g, '0');
+  if (pk !== k) return `tons du pinyin (${pk}) ≠ k (${k})`;
+  return null;
+};
+/* Lingua Libre speakers downloaded by lingualibre.mjs into .cache/ll/ : TEST voices only, never used to learn tables */
+export function llVoices(ctx) {
+  const base = path.join(CACHE, 'll'), check = checker(ctx);
+  if (!fs.existsSync(base)) return [];
+  return fs.readdirSync(base).filter(s => fs.existsSync(path.join(base, s, 'list.json'))).map(s => ({
+    name: 'LL-' + s, kind: 'word', clips: JSON.parse(fs.readFileSync(path.join(base, s, 'list.json'), 'utf8'))
+      .map(w => ({ id: 'll:' + w.h, h: w.h, py: w.py, k: w.k, out: check(w.h, w.py, w.k), buf: () => fs.readFileSync(path.join(base, s, w.file)) }))
+  }));
+}
 export function wordVoices(ctx) {
-  const parse = py => { try { return ctx.$('ASR').parse(py); } catch (e) { return null; } };
-  const check = (h, py, k) => {
-    if (/[一不]/.test(h)) return '一/不 : ton changeant';
-    if (!/^[1-4][0-4]$/.test(k)) return 'combinaison ' + k;
-    const sy = parse(py); if (!sy || sy.length !== 2) return 'pinyin non découpé en 2 syllabes';
-    const pk = sy.map(a => a[1]).join('').replace(/5/g, '0');
-    if (pk !== k) return `tons du pinyin (${pk}) ≠ k (${k})`;
-    return null;
-  };
+  const check = checker(ctx);
   const F = [], M = [];
   const mf = fs.readFileSync(path.join(ROOT, 'audio/mots.mp3')), mo = json('audio/mots.json').off;
   for (const w of json('audio/mots_list.json')) if (mo[w.h]) F.push({ id: 'm:' + w.h, h: w.h, py: w.py, k: w.k, out: check(w.h, w.py, w.k), buf: () => mf.subarray(mo[w.h][0], mo[w.h][0] + mo[w.h][1]) });
@@ -154,7 +164,25 @@ export function calWord(ctx, voice, X) {
   const all = per.flatMap(p => p.v);
   return { date: 'test', lo: vMed(per.map(p => vPc(p.v, 0.05))), hi: vMed(per.map(p => vPc(p.v, 0.95))), slo: vPc(all, 0.1), shi: vPc(all, 0.9), t1: vMed(w11), t3: vMed(w3), n11: w11.length, n3: w3.length };
 }
-export const shiftCal = (c, d) => ({ ...c, lo: c.lo + d, hi: c.hi + d, slo: c.slo + d, shi: c.shi + d, t1: c.t1 + d, t3: c.t3 + d });
+/* pitch (semitones) of each syllable of a word, cut as the judge cuts it: medians of syllables 1 and 2, P10 of the 2nd half of syllable 2 */
+export function sylPitch(ctx, x) {
+  const [vxTrack, vxPick, vxCut, vVoiced, vMed, vPc] = ['vxTrack', 'vxPick', 'vxCut', 'vVoiced', 'vMed', 'vPc'].map(ctx.$);
+  const T = vxTrack(x, 8000), z = vxPick(T); if (!z) return null;
+  const c = vxCut(T, z), a = vVoiced(T, z[0], c - 1).map(o => o.s), b = vVoiced(T, c + 1, z[1]).map(o => o.s);
+  if (a.length < 3 || b.length < 3) return null;
+  return { a: vMed(a), b: vMed(b), b10: vPc(b.slice(b.length >> 1), 0.1) };
+}
+/* (a) word voice, t1/t3 from more words: t1 = median of ALL tone-1 syllables (either position), t3 = median P10 of every word-final 3rd tone */
+export function calWordWide(ctx, voice, X) {
+  const c = calWord(ctx, voice, X), t1 = [], t3 = [];
+  for (const w of voice.clips) {
+    if (w.out) continue; const p = sylPitch(ctx, X.get(w.id)); if (!p) continue;
+    if (w.k[0] === '1') t1.push(p.a); if (w.k[1] === '1') t1.push(p.b); if (w.k[1] === '3') t3.push(p.b10);
+  }
+  const vMed = ctx.$('vMed');
+  return { ...c, t1: vMed(t1), t3: vMed(t3), n11: t1.length, n3: t3.length };
+}
+export const shiftCal =(c, d) => ({ ...c, lo: c.lo + d, hi: c.hi + d, slo: c.slo + d, shi: c.shi + d, t1: c.t1 + d, t3: c.t3 + d });
 export const hzOf = s => Math.round(100 * Math.pow(2, s / 12));
 
 /* ---------- verdict classes ---------- */

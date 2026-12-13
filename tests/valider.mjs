@@ -234,6 +234,57 @@ if (process.argv.includes('--ecrire')) {
   fs.writeFileSync(f, s); log('engine.js : tables écrites');
 }
 
+/* =================== Lingua Libre speakers: TEST voices only (judged with the app tables, never learned from) =================== */
+const LV = L.llVoices(ctxN);
+if (LV.length) {
+  say('\n## 7 bis. Voix Lingua Libre (test seulement)\n');
+  say('Mots de 2 syllabes de Wikimedia Commons (Lingua Libre, mandarin), téléchargés par `lingualibre.mjs`. Jugés avec les tables de la section 7, qui ne les ont jamais vus. Étalonnage : comme les voix de mots (section 1).\n');
+  /* three calibrations: as the other word voices; (a) t1/t3 over more words; (b) the app's fallback scale (vxScale with lo/hi, as when t1−t3 < 4) */
+  const VAR = [['actuel', (v, x) => L.calWord(ctxN, v, x)], ['(a) plus de mots', (v, x) => L.calWordWide(ctxN, v, x)], ['(b) repli lo/hi', (v, x) => ({ ...L.calWord(ctxN, v, x), t1: null, t3: null })]];
+  say('| Étalonnage | Voix | t1 (Hz) | t3 (Hz) | n t1 | n t3 | écart t1−t3 (demi-tons) | échelle utilisée 1 → 5 (Hz) |'); say('|---|---|---|---|---|---|---|---|');
+  const LWV = {};
+  for (const v of LV) { log('décodage', v.name); X[v.name] = await L.decodeAll(v.name, v.clips.filter(c => !c.out)); }
+  for (const [vn, f] of VAR) {
+    LWV[vn] = [];
+    for (const v of LV) {
+      const c = f(v, X[v.name]), sc = ctxN.vxScale(c), fb = !(c.t1 != null && c.t3 != null && c.t1 - c.t3 >= 4);
+      say(`| ${vn} | ${v.name} | ${c.t1 != null ? L.hzOf(c.t1) : '–'} | ${c.t3 != null ? L.hzOf(c.t3) : '–'} | ${c.t1 != null ? c.n11 : '–'} | ${c.t3 != null ? c.n3 : '–'} | ${c.t1 != null ? (c.t1 - c.t3).toFixed(1) : '–'} | ${L.hzOf(sc.lo)} → ${L.hzOf(sc.hi)}${fb ? ' (repli)' : ''} |`);
+      setTables(ctxN, TAB, TAB1, VXL); LWV[vn].push(...runWord(ctxN, v, c));
+    }
+  }
+  say('\n### Effet de l\'étalonnage : % de ✗ par position et ton, toutes voix LL (n entre parenthèses)\n');
+  say('| Position | Ton | ' + VAR.map(([vn]) => vn).join(' | ') + ' |'); say('|---|---|' + VAR.map(() => '---').join('|') + '|');
+  for (const pos of [1, 2]) for (const t of '1234') say(`| ${pos} | ${t} | ${VAR.map(([vn]) => { const o = cnt(LWV[vn].filter(r => r.pos === pos && r.t === t && r.claim === t)); return `${pc(o.ko, o.n)} (${o.n})`; }).join(' | ')} |`);
+  say('\nTon 1 en 1re syllabe, % de ✗ par voix :\n'); say('| Voix | ' + VAR.map(([vn]) => vn).join(' | ') + ' |'); say('|---|' + VAR.map(() => '---').join('|') + '|');
+  for (const v of LV) say(`| ${v.name} | ${VAR.map(([vn]) => { const o = cnt(LWV[vn].filter(r => r.v === v.name && r.pos === 1 && r.t === '1' && r.claim === '1')); return pc(o.ko, o.n); }).join(' | ')} |`);
+  const LW = LWV['actuel'];
+  say('\nLe reste de la section : étalonnage « actuel ».');
+  /* % ✗ per tone and position, one column per voice */
+  say('\n### % de ✗ par position et ton (n entre parenthèses)\n');
+  const vs = [...LV.map(v => v.name), 'TOUTES'];
+  say('| Position | Ton | ' + vs.join(' | ') + ' |'); say('|---|---|' + vs.map(() => '---').join('|') + '|');
+  for (const pos of [1, 2]) for (const t of '1234') {
+    const R0 = LW.filter(r => r.pos === pos && r.t === t && r.claim === t); if (!R0.length) continue;
+    say(`| ${pos} | ${t} | ${vs.map(v => { const o = cnt(R0.filter(r => v === 'TOUTES' || r.v === v)); return `${pc(o.ko, o.n)} (${o.n})`; }).join(' | ')} |`);
+  }
+  for (const v of vs) tabWord('Paires, ' + v, LW.filter(r => v === 'TOUTES' || r.v === v));
+  say('\nCe qui fait les ✗ (voix Lingua Libre) :\n'); for (const [m, n] of topMsg(LW)) say(`- ${n} × « ${m} »`);
+  const outs = LV.flatMap(v => v.clips.filter(c => c.out).map(c => `${v.name} ${c.h} : ${c.out}`)); if (outs.length) say(`\nMots écartés par le harnais : ${outs.length} (${outs.slice(0, 10).join(' ; ')}${outs.length > 10 ? ' ; …' : ''}).`);
+
+  /* ton 1 in 1st syllable vs the following tone, in semitones, relative to the same voice's 1-1 words */
+  say('\n## 7 ter. Hauteur du ton 1 en 1re syllabe selon le ton suivant (demi-tons)\n');
+  say('Hauteur médiane de la 1re syllabe (coupée comme le juge la coupe), moins la médiane de ses mots 1-1. Entre crochets : 10e centile. Deux dernières colonnes : le seuil ✗ « trop bas » (trait m) de la table devant un ton 1 (niveau ' + TAB[1]['1']['1']['m<'][1] + ') et devant un ton 4 (niveau ' + TAB[1]['1']['4']['m<'][1] + '), traduits en demi-tons par rapport à ses mots 1-1 avec l\'échelle actuelle de la voix.\n');
+  const vMed = ctxN.$('vMed'), vPc = ctxN.$('vPc'), f1 = v => (v >= 0 ? '+' : '') + v.toFixed(1);
+  say('| Voix | 1-1 (n) | 1-0 | 1-2 | 1-3 | 1-4 | seuil ✗ devant 1 | seuil ✗ devant 4 |'); say('|---|---|---|---|---|---|---|---|');
+  for (const v of [WV[0], ...LV]) {
+    const by = {};
+    for (const c of v.clips) { if (c.out || c.k[0] !== '1') continue; const p = L.sylPitch(ctxN, X[v.name].get(c.id)); if (p) (by[c.k[1]] = by[c.k[1]] || []).push(p.a); }
+    if (!by['1']) continue; const ref = vMed(by['1']), sc = ctxN.vxScale(CAL[v.name] || L.calWord(ctxN, v, X[v.name]));
+    const cell = k => by[k] ? `${f1(vMed(by[k]) - ref)} [${f1(vPc(by[k], 0.1) - ref)}] (${by[k].length})` : '–';
+    say(`| ${v.name === 'mots-F' ? 'mots-F (Yue Tan)' : v.name} | 0 (${by['1'].length}) | ${cell('0')} | ${cell('2')} | ${cell('3')} | ${cell('4')} | ${['1', '4'].map(nb => f1(sc.lo + (TAB[1]['1'][nb]['m<'][1] - 1) * (sc.hi - sc.lo) / 4 - ref)).join(' | ')} |`);
+  }
+}
+
 /* =================== Ahmed's recordings =================== */
 const SIG = fs.readdirSync(L.ROOT).filter(f => /^signalements-.*\.(txt|json)$/.test(f));
 if (SIG.length) {
