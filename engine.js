@@ -10,6 +10,9 @@ function vxTrack(x,sr,R){const W=Math.round(sr*0.04),H=Math.round(sr*0.01),tmin=
     for(let t=1;t<=tmax+1;t++){let s=0;for(let j=0;j<W;j++){const v=x[i+j]-(x[i+j+t]||0);s+=v*v}cum+=s;d[t]=cum?s*t/cum:1}
     let tau=-1;for(let t=tmin;t<=tmax;t++){if(d[t]<0.15){while(t+1<=tmax&&d[t+1]<d[t])t++;tau=t;break}}
     if(tau<0){let b=1,bt=-1;for(let t=tmin;t<=tmax;t++)if(d[t]<b){b=d[t];bt=t}if(b<0.3)tau=bt;else if(b<0.5&&bt>0)C[f]=sr/bt}
+    /* octave check: in a low, creaky voice the wave often repeats only every 2 periods; the lag where it truly repeats has a much
+       deeper dip. Then the pitch is half (e.g. 105 Hz, not 210 Hz). In a normal voice both dips are about as deep, nothing changes. */
+    if(tau>0&&2*tau<=tmax&&d[tau]>(globalThis.OCT_A??0.15)){let t2=2*tau;for(let t=2*tau-2;t<=2*tau+2;t++)if(t>=tmin&&t<=tmax&&d[t]<d[t2])t2=t;if(d[t2]<(globalThis.OCT_B??0.25)*d[tau])tau=t2}
     if(tau>0){const a=d[tau-1],b=d[tau],c=d[tau+1],den=a-2*b+c,p=den?0.5*(a-c)/den:0;F[f]=sr/(tau+(Math.abs(p)<1?p:0))}}
   /* clean octave slips: drop points far from the local median */
   const S=F.map(f=>f?vSt(f):NaN);for(let f=0;f<S.length;f++){if(isNaN(S[f]))continue;const w=[];for(let k=f-4;k<=f+4;k++)if(k>=0&&k<S.length&&!isNaN(S[k]))w.push(S[k]);if(w.length>=3&&Math.abs(S[f]-vMed(w))>5)F[f]=0}
@@ -61,8 +64,12 @@ function vxWarp(M,a,b){if(!M)return M;const o={...M},f=v=>3+a+b*(v-3);for(const 
 function vxRobust(fn,M){const base=fn(M);if(base.ok===null||(typeof VX_ROBUST!=='undefined'&&!VX_ROBUST))return base;
   for(const[a,b]of VXV){const r=fn(vxWarp(M,a,b));if(r.ok!==null&&r.ok!==base.ok)return{ok:null,edge:true,msg:`à la limite, je ne tranche pas : ${base.ok?r.msg:base.msg}`}}return base}
 const vxLv=sc=>st=>Math.max(0.5,Math.min(5.5,1+4*(st-sc.lo)/((sc.hi-sc.lo)||1)));
-function vxRow(T,z,w,lv){const c=vxCut(T,z),[[fa,ta],[fb,tb]]=shape(w.k),p1=vVoiced(T,z[0],c-1),p2=vVoiced(T,c+1,z[1]);
-  const j1=vxRobust(M=>vxJudge(fa,ta,M),vxFeat(p1,lv)),j2=w.k[1]==='0'?{ok:null,msg:'neutre : pas jugé'}:vxRobust(M=>vxJudge(fb,tb,M,true),vxFeat(p2,lv));
+
+/* a 3rd tone measured above the speaker's own 1st tone (level 5) is almost always an octave error on a low, creaky voice
+   (the tracker reads 210 Hz for 105 Hz): no ✗ then, a « measure doubtful » instead. */
+function vxOct(j,t,M){if(String(t)==='3'&&M&&M.m>5&&j.ok!==true)return{ok:null,edge:true,msg:`mesure douteuse : ta voix y est mesurée vers ${f1(Math.min(M.m,7))}, au-dessus de ton 1er ton, ce qui arrive quand une voix grave et grinçante est lue une octave trop haut. Je ne tranche pas.`};return j}
+function vxRow(T,z,w,lv){const c=vxCut(T,z),[[fa,ta],[fb,tb]]=shape(w.k),p1=vVoiced(T,z[0],c-1),p2=vVoiced(T,c+1,z[1]),M1=vxFeat(p1,lv),M2=vxFeat(p2,lv);
+  const j1=vxOct(vxRobust(M=>vxJudge(fa,ta,M),M1),ta,M1),j2=w.k[1]==='0'?{ok:null,msg:'neutre : pas jugé'}:vxOct(vxRobust(M=>vxJudge(fb,tb,M,true),M2),tb,M2);
   const ok=j1.ok===false||j2.ok===false?false:j1.ok===null||(j2.ok===null&&w.k[1]!=='0')?null:true;
   return{...w,j1,j2,ok,curve:vVoiced(T,z[0],z[1]).map(o=>[(o.f-z[0])/Math.max(1,z[1]-z[0]),lv(o.s)]),cut:(c-z[0])/Math.max(1,z[1]-z[0])}}
 function vxFeat1(pts,lv){if(pts.length<5)return null;const R=pts.map(o=>lv(o.s)),L0=R.map((_,i)=>{const w=R.slice(Math.max(0,i-2),i+3).sort((x,y)=>x-y);return w[w.length>>1]}),c=Math.floor(L0.length*0.08),L=L0.slice(c,L0.length-c),n=L.length,avg=a=>a.reduce((x,y)=>x+y,0)/a.length;

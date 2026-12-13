@@ -120,6 +120,7 @@ function loudest(T){let S=vxSegs(T,0.35);if(!S.length)S=vxSegs(T,0.2);if(!S.leng
   const nv=z=>{let v=0;for(let f=z[0];f<=z[1];f++)if(T.F[f])v++;return v};return S.reduce((a,b)=>nv(b)>nv(a)?b:a)}
 function judgeSyl(x,t){const sc=scale();if(!sc)return{err:'cal'};if(x&&x.q)return{err:x.q};const T=vxTrack(x,SR,rangeOf()),z=loudest(T);if(!z)return{err:'vide'};
   const lv=st=>Math.max(-1,Math.min(8,1+4*(st-sc.lo)/((sc.hi-sc.lo)||1))),P=vVoiced(T,z[0],z[1]),M=vxFeat1(P,lv);let j=vxRobust(M=>vxJudge1(t,M),M);
+  j=vxOct(j,t,M);
   /* a low 3rd often turns creaky in its trough (the advice given to learners, and what natives do): the voice goes on but its pitch
      cannot be measured there. Then the 3rd is judged on what can be measured: where it starts and how high it comes back. */
   if(P.length>1&&t===3&&M){let hole=0;for(let f=P[0].f;f<=P[P.length-1].f;f++)if(!T.F[f]&&T.E[f]>=z.m-28)hole++;
