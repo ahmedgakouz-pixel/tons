@@ -1,0 +1,15 @@
+{
+  "name": "mestons-tests",
+  "private": true,
+  "type": "module",
+  "description": "Validation du juge de tons sur voix natives, et non-régression de l'appli (local seulement).",
+  "scripts": {
+    "valider": "node valider.mjs",
+    "copies": "node copies.mjs",
+    "e2e": "node e2e.mjs",
+    "test": "node copies.mjs && node e2e.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}
