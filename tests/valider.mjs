@@ -13,6 +13,10 @@ const MARGE = +(process.env.MARGE ?? 0.75);           // margin on heights (s, e
 const MARGE_D = +(process.env.MARGE_D ?? 0.5);       // margin on moves (d = rise/fall, r, dip, pre), which it does not
 const VXL = process.env.VXL === undefined ? null : process.env.VXL === 'off' ? null : +process.env.VXL;   // likelihood-ratio threshold for « sounds like another tone »
 const LEVEL = new Set(['s', 's0', 'e', 'm', 'mn', 'mx', 'h']);
+/* pair cells (position + tone) judged with the threshold common to all neighbours ('*') instead of one per neighbour:
+   chosen in section 7 quater, where the per-neighbour threshold raised the ✗ on the Lingua Libre test voices */
+const COMMUN = new Set(['1-1', '1-4', '2-1', '2-2', '2-4']);
+const commun = (T, cells) => { const o = JSON.parse(JSON.stringify(T)); for (const c of cells) { const [p, t] = c.split('-'); if (o[p] && o[p][t]) o[p][t] = { n: o[p][t].n, '*': o[p][t]['*'] }; } return o; };
 const NMIN = 100;                                    // a VXT cell needs at least this many examples
 const log = (...a) => console.error(...a);
 const R = []; const say = s => R.push(s);
@@ -154,10 +158,10 @@ function cvSyl(marge, shift = 0, detect = false) {
   }
   return out;
 }
-function cvWord(marge, shift = 0, detect = false) {
+function cvWord(marge, shift = 0, detect = false, tf = T => T) {
   const out = [];
   for (const v of WV) {
-    setTables(ctxN, learnPairs(N_w.filter(r => r.v !== v.name), marge), null, marge[2]);
+    setTables(ctxN, tf(learnPairs(N_w.filter(r => r.v !== v.name), marge)), null, marge[2]);
     out.push(...runWord(ctxN, v, shift ? L.shiftCal(CAL[v.name], shift) : CAL[v.name], detect));
   }
   return out;
@@ -219,7 +223,7 @@ if (process.env.DIAG) for (const r of [...B_syl, ...B_w].filter(r => r.claim ===
 
 /* =================== the tables for the app: all voices together =================== */
 const stats = [];
-const TAB = learnPairs(N_w, MK, stats), TAB1 = learnSyl(N_syl, MK);
+const TAB = commun(learnPairs(N_w, MK, stats), COMMUN), TAB1 = learnSyl(N_syl, MK);
 say('\n## 7. Tables de l\'appli\n');
 say('Les tables mises dans engine.js sont calculées sur TOUTES les voix réunies (8 voix de syllabes ; voix de mots F + M). La validation croisée ci-dessus ne sert qu\'à mesurer.\n');
 const own = stats.filter(s => s.how === 'propre').length, grp = stats.filter(s => s.how === 'groupe').length, all = stats.filter(s => s.how === 'position').length;
@@ -257,6 +261,8 @@ if (LV.length) {
   for (const pos of [1, 2]) for (const t of '1234') say(`| ${pos} | ${t} | ${VAR.map(([vn]) => { const o = cnt(LWV[vn].filter(r => r.pos === pos && r.t === t && r.claim === t)); return `${pc(o.ko, o.n)} (${o.n})`; }).join(' | ')} |`);
   say('\nTon 1 en 1re syllabe, % de ✗ par voix :\n'); say('| Voix | ' + VAR.map(([vn]) => vn).join(' | ') + ' |'); say('|---|' + VAR.map(() => '---').join('|') + '|');
   for (const v of LV) say(`| ${v.name} | ${VAR.map(([vn]) => { const o = cnt(LWV[vn].filter(r => r.v === v.name && r.pos === 1 && r.t === '1' && r.claim === '1')); return pc(o.ko, o.n); }).join(' | ')} |`);
+  const LOW = new Set(LV.filter(v => { const c = L.calWord(ctxN, v, X[v.name]); return !(c.t1 - c.t3 >= 4); }).map(v => v.name));
+  say(`\nVoix LL dont l'écart t1−t3 est sous 4 demi-tons (l'appli leur donne l'échelle de repli ; un apprenant étalonné n'est pas dans ce cas) : **${[...LOW].join(', ') || 'aucune'}**. Leurs chiffres sont donnés à part en 7 quater.`);
   const LW = LWV['actuel'];
   say('\nLe reste de la section : étalonnage « actuel ».');
   /* % ✗ per tone and position, one column per voice */
@@ -271,9 +277,32 @@ if (LV.length) {
   say('\nCe qui fait les ✗ (voix Lingua Libre) :\n'); for (const [m, n] of topMsg(LW)) say(`- ${n} × « ${m} »`);
   const outs = LV.flatMap(v => v.clips.filter(c => c.out).map(c => `${v.name} ${c.h} : ${c.out}`)); if (outs.length) say(`\nMots écartés par le harnais : ${outs.length} (${outs.slice(0, 10).join(' ; ')}${outs.length > 10 ? ' ; …' : ''}).`);
 
+  /* per-neighbour thresholds vs one threshold common to all neighbours, cell by cell (tables always learned on Yue Tan F + M) */
+  say('\n## 7 quater. Seuil par voisin ou seuil commun, case par case\n');
+  say('Tables apprises sur Yue Tan (F + M). « LL ≥ 4 » : voix LL avec t1 et t3 (écart ≥ 4 demi-tons) ; « LL < 4 » : à part (échelle de repli). Yue Tan : validation croisée F ↔ M. Détection : % de ✗ quand le ton demandé n\'est pas celui prononcé (toutes les paires de tons échangés), rangé par case du ton demandé. Décision : on garde le seuil par voisin si les ✗ sur LL ≥ 4 ne montent pas, sinon seuil commun.\n');
+  const CELLS = []; for (const p of [1, 2]) for (const t of '1234') if (TAB[p] && TAB[p][t]) CELLS.push(p + '-' + t);
+  const P0 = learnPairs(N_w, MK), runLL = tf => LV.flatMap(v => { setTables(ctxN, tf(P0), TAB1, VXL); return runWord(ctxN, v, L.calWord(ctxN, v, X[v.name]), true); });
+  const VV = { voisin: T => T, commun: T => commun(T, CELLS), retenu: T => commun(T, COMMUN) }, RES = {};
+  for (const [k, tf] of Object.entries(VV)) { log('7 quater', k); RES[k] = { ll: runLL(tf), yt: cvWord(MK, 0, true, tf) }; }
+  const inCell = (r, c) => r.pos + '-' + r.claim === c;
+  const nat = (rs, c, f = () => true) => { const o = cnt(rs.filter(r => r.claim === r.t && f(r) && (!c || inCell(r, c)))); return { s: `${pc(o.ko, o.n)} (${o.n})`, v: o.n ? o.ko / o.n : 0 }; };
+  const det = (rs, c) => { const o = cnt(rs.filter(r => r.claim !== r.t && (!c || inCell(r, c)))); return pc(o.ko, o.n); };
+  const hi = r => !LOW.has(r.v), lo = r => LOW.has(r.v);
+  say('| Case (pos-ton) | ✗ LL ≥ 4 voisin → commun | ✗ LL < 4 voisin → commun | ✗ Yue Tan voisin → commun | détection LL voisin → commun | détection Yue Tan voisin → commun | décision |'); say('|---|---|---|---|---|---|---|');
+  const pick = [];
+  for (const c of CELLS) {
+    const V = RES.voisin, C = RES.commun, a = nat(V.ll, c, hi), b = nat(C.ll, c, hi);
+    if (a.v > b.v) pick.push(c);
+    say(`| ${c} | ${a.s} → ${b.s} | ${nat(V.ll, c, lo).s} → ${nat(C.ll, c, lo).s} | ${nat(V.yt, c).s} → ${nat(C.yt, c).s} | ${det(V.ll, c)} → ${det(C.ll, c)} | ${det(V.yt, c)} → ${det(C.yt, c)} | ${a.v > b.v ? 'commun' : 'par voisin'} |`);
+  }
+  say(`\nCases où le seuil commun fait baisser les ✗ sur LL ≥ 4 : ${pick.join(', ') || 'aucune'}. Cases mises en seuil commun dans l'appli (COMMUN) : ${[...COMMUN].join(', ') || 'aucune'}${[...COMMUN].sort().join() === pick.sort().join() ? '' : ' — DIFFÉRENT de la décision ci-dessus : mettre à jour COMMUN'}.\n`);
+  say('| Tables | ✗ LL ≥ 4 | ✗ LL < 4 | ✗ Yue Tan (validation croisée) | détection LL | détection Yue Tan |'); say('|---|---|---|---|---|---|');
+  for (const [k, lab] of [['voisin', 'avant : seuils par voisin partout'], ['commun', 'seuil commun partout'], ['retenu', 'après : COMMUN']]) say(`| ${lab} | ${nat(RES[k].ll, null, hi).s} | ${nat(RES[k].ll, null, lo).s} | ${nat(RES[k].yt).s} | ${det(RES[k].ll)} | ${det(RES[k].yt)} |`);
+
   /* ton 1 in 1st syllable vs the following tone, in semitones, relative to the same voice's 1-1 words */
+  setTables(ctxN, TAB, TAB1, VXL); const m1 = nb => ctxN.$('vxCell')(1, '1', nb)['m<'][1];
   say('\n## 7 ter. Hauteur du ton 1 en 1re syllabe selon le ton suivant (demi-tons)\n');
-  say('Hauteur médiane de la 1re syllabe (coupée comme le juge la coupe), moins la médiane de ses mots 1-1. Entre crochets : 10e centile. Deux dernières colonnes : le seuil ✗ « trop bas » (trait m) de la table devant un ton 1 (niveau ' + TAB[1]['1']['1']['m<'][1] + ') et devant un ton 4 (niveau ' + TAB[1]['1']['4']['m<'][1] + '), traduits en demi-tons par rapport à ses mots 1-1 avec l\'échelle actuelle de la voix.\n');
+  say('Hauteur médiane de la 1re syllabe (coupée comme le juge la coupe), moins la médiane de ses mots 1-1. Entre crochets : 10e centile. Deux dernières colonnes : le seuil ✗ « trop bas » (trait m) de la table devant un ton 1 (niveau ' + m1('1') + ') et devant un ton 4 (niveau ' + m1('4') + '), traduits en demi-tons par rapport à ses mots 1-1 avec l\'échelle actuelle de la voix.\n');
   const vMed = ctxN.$('vMed'), vPc = ctxN.$('vPc'), f1 = v => (v >= 0 ? '+' : '') + v.toFixed(1);
   say('| Voix | 1-1 (n) | 1-0 | 1-2 | 1-3 | 1-4 | seuil ✗ devant 1 | seuil ✗ devant 4 |'); say('|---|---|---|---|---|---|---|---|');
   for (const v of [WV[0], ...LV]) {
@@ -281,7 +310,7 @@ if (LV.length) {
     for (const c of v.clips) { if (c.out || c.k[0] !== '1') continue; const p = L.sylPitch(ctxN, X[v.name].get(c.id)); if (p) (by[c.k[1]] = by[c.k[1]] || []).push(p.a); }
     if (!by['1']) continue; const ref = vMed(by['1']), sc = ctxN.vxScale(CAL[v.name] || L.calWord(ctxN, v, X[v.name]));
     const cell = k => by[k] ? `${f1(vMed(by[k]) - ref)} [${f1(vPc(by[k], 0.1) - ref)}] (${by[k].length})` : '–';
-    say(`| ${v.name === 'mots-F' ? 'mots-F (Yue Tan)' : v.name} | 0 (${by['1'].length}) | ${cell('0')} | ${cell('2')} | ${cell('3')} | ${cell('4')} | ${['1', '4'].map(nb => f1(sc.lo + (TAB[1]['1'][nb]['m<'][1] - 1) * (sc.hi - sc.lo) / 4 - ref)).join(' | ')} |`);
+    say(`| ${v.name === 'mots-F' ? 'mots-F (Yue Tan)' : v.name} | 0 (${by['1'].length}) | ${cell('0')} | ${cell('2')} | ${cell('3')} | ${cell('4')} | ${['1', '4'].map(nb => f1(sc.lo + (m1(nb) - 1) * (sc.hi - sc.lo) / 4 - ref)).join(' | ')} |`);
   }
 }
 
