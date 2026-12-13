@@ -1,0 +1,6 @@
+voix-natives.mestons
+*.mestons
+signalements-*
+tests/node_modules/
+tests/.cache/
+tests/rapport-local/
