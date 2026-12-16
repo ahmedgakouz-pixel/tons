@@ -9,7 +9,8 @@
                                 n = answers, o = 1 once finished, v = {voice: answers}
      percn {key:[right,total]}  like perc, only the answers heard in a native voice
      pos   {a1..a4,b1..b4:[right,total]}  Production, measured first tries, syllable by syllable (tone as pronounced: 3-3 counts as 2-3)
-     posw  words behind pos     lim  first tries « à la limite » */
+     posw  words behind pos     lim  first tries « à la limite »
+   and of M.days[day]: snd {word:[right,total]} (Consonnes et voyelles), last {'snd:word' or 'phrases:word':[time,1 or 0]} */
 const mtDay=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const mtAdd=(id,n)=>{const[y,m,d]=id.split('-').map(Number);return mtDay(new Date(y,m-1,d+n))};
 const MT_NAT=['tp','tpw','nw','nwm'];
@@ -101,15 +102,20 @@ function mtBlock(S,M,days,td,none){const ids=[];for(let i=0;i<days;i++)ids.push(
       const x=mtBy(a,k=>full?k[1]:mtTone(k,0),T4),y=mtBy(b,k=>k[1],T4);if(x)L.push(`    1re syllabe${h} : ${x}`);if(y)L.push(`    2e syllabe${h} : ${y}`)}
     L.push('- à la limite (non tranché) : '+(trk.length?lim+(D.some(([,d])=>d.lim==null&&mtSum(d.pchk,1))?', compté depuis la version 18 seulement':''):'pas compté avant la version 18'))}
   /* consonants and vowels: words of « Consonnes et voyelles » and « Mes phrases » */
-  const W={},C={};for(const id of ids){const d=(M.days||{})[id]||{};
-    for(const m of['snd','phrases'])for(const k in d[m]||{}){const key=m==='phrases'?k+mtPy(M,k):k,c=W[key]||(W[key]=[0,0]);c[0]+=d[m][k][0];c[1]+=d[m][k][1]}
+  const W={},C={},LT={};for(const id of ids){const d=(M.days||{})[id]||{};
+    for(const m of['snd','phrases'])for(const k in d[m]||{}){const key=m==='phrases'?k+mtPy(M,k):k,c=W[key]||(W[key]=[0,0]);if(!d[m][k][1])continue;(LT[key]=LT[key]||[]).push([id,m,k]);c[0]+=d[m][k][0];c[1]+=d[m][k][1]}
     for(const k in d.sons||{}){const c=C[k]||(C[k]=[0,0]);c[0]+=d.sons[k][0];c[1]+=d.sons[k][1]}}
   const SN={zh:'zh/z/j',ch:'ch/c/q',sh:'sh/s/x',asp:'b/p d/t g/k',rl:'r/l/n',fh:'f/h',u:'u/ü',ng:'-n/-ng'},ck=Object.keys(C).filter(k=>C[k][1]).sort(),ws=Object.keys(W).filter(k=>W[k][1]);
   if(!ws.length&&!ck.length)L.push('Consonnes et voyelles : '+none);
   else{L.push('Consonnes et voyelles :');
-    if(ws.length)L.push('- par mot : '+ws.sort((a,b)=>W[b][1]-W[a][1]).slice(0,15).map(k=>`${k} ${W[k][0]?'réussi':'pas réussi'} ${mtR(W[k])}`).join(' · ')+(ws.length>15?` · et ${ws.length-15} autres`:''));
+    if(ws.length)L.push(...ws.sort((a,b)=>W[b][1]-W[a][1]).slice(0,15).map(k=>`- ${k} : ${mtPl(W[k][1],'essai')}, ${mtPl(W[k][0],'juste')} (${Math.round(100*W[k][0]/W[k][1])} %), dernier essai : ${mtLast(M,LT[k])}`),...(ws.length>15?[`- et ${mtPl(ws.length-15,'autre')} mot${ws.length>16?'s':''}`]:[]));
     if(ck.length)L.push('- par son : '+ck.map(k=>`${SN[k.slice(0,-1)]||k.slice(0,-1)} ${k.slice(-1)==='e'?'écoute':'prononciation'} ${mtR(C[k])}`).join(' · '))}
   return L}
+/* last try of a word: days = its [day, mode, key], newest first. Before version 18 only the day's total was kept:
+   the last try is known when every try of that day had the same result */
+function mtLast(M,L){const id=L[0][0];let r=null,old=false;for(const[d,m,k]of L){if(d!==id)break;const x=((M.days[d].last)||{})[m+':'+k];if(x){if(!r||x[0]>r[0])r=x}else old=[m,k]}
+  if(r)return r[1]?'juste':'faux';const c=M.days[id][old[0]][old[1]];return c[0]===c[1]?'juste':c[0]?'non noté avant la version 18':'faux'}
+const mtPl=(n,w)=>`${n} ${w}${n>1?'s':''}`;
 /* pinyin of a word typed in « Mes phrases » */
 function mtPy(M,h){try{const p=(M.phr||[]).find(x=>x.h===h);return p&&typeof ASR!=='undefined'?' '+ASR.sandhi(p.sy).map(([s,t])=>ASR.toks(s,t).join('')).join(' '):''}catch(e){return''}}
 

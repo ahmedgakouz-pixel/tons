@@ -11,7 +11,9 @@ const SK='mestons-v1';
 let ST={cal:null,calHist:[],best:{},hist:{},days:{},delay:'3',seen:[],carte:{},cw:{},sons:{},phr:[],bilans:[]};
 try{Object.assign(ST,JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(SK,JSON.stringify(ST))}catch(e){}};
-function rec(mode,k,ok){const d=ST.days[today()]||(ST.days[today()]={});const m=d[mode]||(d[mode]={});const c=m[k]||(m[k]=[0,0]);c[0]+=ok?1:0;c[1]++;save();
+function rec(mode,k,ok){const d=ST.days[today()]||(ST.days[today()]={});const m=d[mode]||(d[mode]={});const c=m[k]||(m[k]=[0,0]);c[0]+=ok?1:0;c[1]++;
+  /* consonants and vowels: the last try of each word, for the « Point rapide » */
+  if(mode==='snd'||mode==='phrases')(d.last=d.last||{})[mode+':'+k]=[Date.now(),ok?1:0];save();
   /* the series page (Oreille, Production, Suivi, jalons) reads the same journal: measured first tries go to pchk, single tones to t1 */
   const pm={mots:'pchk',carte:'pchk',seuls:'t1'}[mode];if(pm)ptRec(pm,k,ok)}
 const PTK='tons-v1',PVK='tons-voix';

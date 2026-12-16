@@ -56,13 +56,17 @@ has(auj, 'Thermomètre 0+, voix natives : 19/20 (95 %)', 'thermomètre 0+ en voi
 has(auj, '1re syllabe : ton 1 2/2 (100 %) · ton 2 1/2 (50 %)', 'production, 1re syllabe (3-3 compté comme 2-3)');
 has(auj, '2e syllabe : ton 2 1/1 (100 %) · ton 3 1/1 (100 %) · ton 4 1/2 (50 %)', 'production, 2e syllabe, neutre non jugé');
 has(auj, 'à la limite (non tranché) : 1', 'nombre de « à la limite » (2e syllabe neutre non jugée)');
-has(auj, '知道 zhīdào pas réussi 0/2 (0 %)', 'consonnes et voyelles par mot');
+has(auj, '- 知道 zhīdào : 2 essais, 0 juste (0 %), dernier essai : faux', 'consonnes et voyelles par mot');
+has(auj, '- 怕 : 8 essais, 3 justes (38 %), dernier essai : non noté avant la version 18', 'mot d\'avant la version 18 : dernier essai inconnu, et le texte le dit');
 has(sem, '1 entendu 4 : 12 fois', 'confusions sur 7 jours');
 has(sem, 'sans l\'heure : Niveau 0+, syllabe isolée 15/20 (75 %)', 'jour d\'avant la version 18 : total sans l\'heure');
 has(sem, 'Thermomètre 0+, voix natives : 34/40 (85 %)', 'thermomètre : le jour tout natif d\'avant la version 18 compte');
 has(sem, '1re syllabe (mot entier juste)', 'production : mot entier tant que la semaine contient d\'anciens jours');
 has(sem, 'compté depuis la version 18 seulement', '« à la limite » : la limite des anciennes données est dite');
-has(sem, '怕 réussi 3/12 (25 %)', 'mot travaillé, plusieurs jours additionnés');
+has(sem, '- 怕 : 12 essais, 3 justes (25 %)', 'mot travaillé, plusieurs jours additionnés');
+{ const s = sample(), d = s.M.days['2026-01-14'], last = () => mtPoint(s.S, s.M, { now: NOW, ver: '18' });
+  d.last = { 'phrases:怕': [5, 1] }; has(last(), '怕 : 12 essais, 3 justes (25 %), dernier essai : juste', 'dernier essai juste');
+  d.last = { 'phrases:怕': [6, 0] }; has(last(), '怕 : 12 essais, 3 justes (25 %), dernier essai : faux', 'dernier essai faux'); }
 ok(!/4 choix/.test(sem), 'les jours plus vieux que 7 jours ne comptent pas');
 has(etat, 'Tons seuls validés : 1, 2 (ton 3 : 1/3 de suite, ton 4 : 0/3 de suite)', 'tons seuls validés');
 has(etat, 'Oreille faite 3 jours sur 7', 'régularité');
