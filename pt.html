@@ -102,6 +102,7 @@ label.recording{background:var(--red)!important;color:#fff!important;border-colo
 .snd .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin:2px;font-size:15px}
 .snd .chip.ok{border-color:var(--ok)}.snd .chip.ko{border-color:var(--bad)}.snd .chip.dt{border-color:var(--t2)}
 </style>
+<script src="point.js"></script>
 <script>if(window.top!==window||/[?&]embed/.test(location.search))document.documentElement.classList.add('embed')</script>
 <script>
 /* native voices: the 6 Tone Perfect voices live only in this phone (imported in Mes données), the 2 data.gov.tw voices come with the app */
@@ -240,8 +241,9 @@ async function ptVoice(idx,sp){const f=(idx.file||{})[sp]||sp+'.mp3';if(f.starts
       <p class="small" style="margin:12px 0 6px">Plaisir à apprendre le mandarin (1 à 5)</p><div class="seg" id="fun"></div>
       <p class="small" style="margin:12px 0 6px">Minutes de mandarin par jour, en moyenne</p><input id="mins" type="number" min="0" max="300" inputmode="numeric" style="width:8em">
       <p class="small" style="margin:12px 0 6px">Autres remarques</p><textarea id="notes"></textarea>
-      <div class="row"><button class="btn pri">Enregistrer la revue</button><button class="btn" type="button" id="copy">Copier le résumé pour Claude</button></div>
-      <div class="small" id="cimsg"></div>
+      <div class="row"><button class="btn pri">Enregistrer la revue</button><button class="btn" type="button" id="copy">Copier le résumé pour Claude</button><button class="btn" type="button" id="ppgo">Copier le point rapide</button></div>
+      <div class="small" id="cimsg" aria-live="polite"></div>
+      <textarea id="ppbox" aria-label="Point rapide à copier" readonly hidden style="min-height:220px;font-size:14px"></textarea>
       <details style="margin-top:14px"><summary class="small"><b>Journal des revues</b></summary><div id="rvlog"></div></details>
     </form>
   </div>
@@ -454,8 +456,7 @@ function recordConf(key,chosen){const id=today(),d=S.days[id]||(S.days[id]={perc
 /* Ear answers per voice heard last before answering ('sys' or 'claude'), to see whether one voice lowers the score. */
 const VN={sys:'Système',claude:'Claude',tp:'Natives',tpw:'Mots natifs',nw:'Mots natifs inconnus'};
 function recordVoice(v,ok){const id=today(),d=S.days[id]||(S.days[id]={perc:{},prod:{}});d.voice=d.voice||{};const c=d.voice[v]||(d.voice[v]=[0,0]);c[0]+=ok?1:0;c[1]++;saveLocal();dirty.add(id)}
-function confStats(days){const out={},lim=new Date();lim.setDate(lim.getDate()-days+1);const ls=lim.getFullYear()+'-'+String(lim.getMonth()+1).padStart(2,'0')+'-'+String(lim.getDate()).padStart(2,'0');
-  for(const id in S.days){if(id<ls)continue;const c=S.days[id].conf||{};for(const k in c)out[k]=(out[k]||0)+c[k]}return out}
+const confStats=days=>mtConf(S,days);/* shared with the « Point rapide » (point.js) */
 /* Progressive levels: 0 = duels (one syllable, two choices: the most confused tones), 1 = tone of the 1st syllable, 2 = tone of the 2nd, 3 = whole pair.
    Auto moves up at 80 % over the last 40 answers (85 % for duels, where chance is 50 %). */
 let LV={cur:1,hist:{0:[],1:[],2:[],3:[]},updated:0};
@@ -490,14 +491,15 @@ function renderLevel(){if(duelP){const p=duelP;$('lvinfo').innerHTML=`<b>Duels c
 function lvPush(L,ok){const h=LV.hist[L]||(LV.hist[L]=[]);h.push(ok?1:0);if(h.length>40)h.shift();let up=false;
   if($('lvl').value==='auto'&&!duelP){const A=activeEar();if(A&&PLV[A.it.id]===L&&jlAuto(A.it.auto).hit){JL.done[A.J.id+'.'+A.it.id]=today();saveJL();const n=planLevel();if(n!==L){LV.hist[n]=LV.hist[n]||[];up=true}}}
   saveLV();renderLevel();return up}
+/* Production, first try of a measured word: each syllable on its own, and the « à la limite » */
+function recordPos(w){const id=today(),d=S.days[id]||(S.days[id]={perc:{},prod:{}});mtPos(d,w.k,w,w.ok!==null);d.updated=Date.now();saveLocal();dirty.add(id)}
 function markDone(f){const id=today(),d=S.days[id]||(S.days[id]={perc:{},prod:{}});d[f]=true;d.updated=Date.now();saveLocal();dirty.add(id);flush();renderStatus()}
 const sumC=(o,i)=>{let n=0;for(const k in o||{})n+=o[k][i];return n};
 const dayMode=m=>{const d=S.days[today()];return(d&&d[m])||{}};
 function renderStatus(){const d=S.days[today()]||{},np=sumC(dayMode('perc'),1),nr=sumC(dayMode('prod'),1),gp=+$('len').value,gr=+$('rlen').value;
   const okP=d.doneP||np>=gp,okR=d.doneR||nr>=gr;const el=document.getElementById('tstat');
   if(el)el.textContent=`Aujourd'hui : Oreille ${okP?'✓ terminée':np+' / '+gp}  ·  Production ${okR?'✓ terminée':nr+' / '+gr+' mots'}`}
-function stats(mode,days){const out={},lim=new Date();lim.setDate(lim.getDate()-days+1);const ls=lim.getFullYear()+'-'+String(lim.getMonth()+1).padStart(2,'0')+'-'+String(lim.getDate()).padStart(2,'0');
-  for(const id in S.days){if(id<ls)continue;const m=S.days[id][mode]||{};for(const k in m){const o=out[k]||(out[k]=[0,0]);o[0]+=m[k][0];o[1]+=m[k][1]}}return out}
+const stats=(mode,days)=>mtStats(S,mode,days);/* shared with the « Point rapide » (point.js) */
 (async()=>{try{db=await claude.use('db')}catch(e){db=null}
   if(!db){$('sync').textContent='Suivi enregistré sur cet appareil seulement.';return}
   $('sync').textContent='Connexion au suivi en ligne…';const to=setTimeout(()=>{$('sync').textContent='Suivi en ligne injoignable pour l\'instant ; tes résultats restent sur cet appareil.'},10000);
@@ -638,6 +640,7 @@ function answer(k){if(P.done||!P.cur||P.over)return;P.done=true;lockPlay(false);
   else if(L===4){record('perc','s'+exp,ok);if(!ok)recordConf('s'+exp,'s'+k)}
   else{const pre=L===1?(P.cur.duo?'e':'a'):L===2?'b':'',key=pre+exp;record('perc',key,ok);if(!ok)recordConf(key,pre+k)}
   if(P.voice)recordVoice(P.voice,ok);
+  mtSerie(S.days[today()],{l:L,m:P.cur.duo?'duel':'',ok,v:P.voice,key:L===0?'d'+P.cur.pair:(L===4?'s':L===1?(P.cur.duo?'e':'a'):L===2?'b':'')+exp,now:Date.now()});saveLocal();
   const rt=P.t0?Math.max(0,performance.now()-P.t0):0;if(ok&&P.t0&&rt<=15000){const rk=L===0?'d'+P.cur.pair:L===4?'s'+exp:(L===1?'a':L===2?'b':'')+exp;recordRT(rk,rt);(P.rts=P.rts||[]).push(rt)}
   P.i=percDone();const up=lvPush(L,ok);
   document.querySelectorAll('#agrid .cell[data-k]').forEach(c=>{c.disabled=true;if(c.dataset.k===exp)c.classList.add('ok');else if(c.dataset.k===k)c.classList.add('bad')});
@@ -645,7 +648,7 @@ function answer(k){if(P.done||!P.cur||P.over)return;P.done=true;lockPlay(false);
   $('fb').textContent=(ok?'Juste ✓':L===0||L===4?`Non : c'était le ton ${exp} (${TD[exp]})`:L===3?`Non : c'était ${lab(P.cur.k)}`:`Non : ${L===1?'1re':'2e'} syllabe = ${tn(exp)} (paire ${lab(P.cur.k)})`)+(up?` · Bravo, niveau ${LVD[LV.cur]} débloqué à partir du prochain item !`:'');$('fb').style.color=ok?'var(--ok)':'var(--bad)';
   $('pw').textContent=P.cur.h;$('ppy').textContent=P.cur.py;$('pgl').textContent=P.cur.gl;drawFig($('pfig'),P.cur.k);
   percCount();P.chosen=k;$('cmp').hidden=ok&&L!==0&&L!==4;if(L===4&&ok){$('cmp').textContent='Écouter les 4 tons';$('cmp').dataset.all='1'}$('next').hidden=false;
-  if(P.i>=P.n){if(!P.bonus)markDone('doneP');$('next').innerHTML=NX('Terminer ✓')}$('next').focus();
+  if(P.i>=P.n){mtSerieEnd(S.days[today()]);saveLocal();if(!P.bonus)markDone('doneP');$('next').innerHTML=NX('Terminer ✓')}$('next').focus();
   if(autoMode()){const it=P.cur;if(!ok&&!$('cmp').hidden)P.adv=setTimeout(()=>{P.adv=0;if(P.cur===it&&P.done&&!P.over&&autoMode())$('cmp').click()},500);
     else if(ok&&P.i<P.n){$('fb').textContent+=' · mot suivant…';P.adv=setTimeout(()=>{P.adv=0;if(P.cur===it&&P.done&&!P.over)newItem()},up?2500:1000)}}}
 function endSeries(){cancelAdv();P.over=true;P.cur=null;const wasDuel=duelP;duelP=null;renderLevel();stopAll();lockPlay(false);const cur=dayMode('perc'),miss={};let tot=0,ok=0;
@@ -935,9 +938,8 @@ function rvKPI(){const td=today(),k={};const A=activeEar();
     k.ear={lab:A.it.auto.lab,du,ch:du?0.5:{s75:0.25,a70:0.25}[A.it.id]??null,v:r.n?r.ok/r.n:null,n:r.n,prev:p.n?p.ok/p.n:null,plan:P0&&P0.last?P0.plan(P0.last.d):null}}
   let cf={};for(let i=0;i<7;i++){const c=(S.days[addDays(td,-i)]||{}).conf||{};for(const q in c)cf[q]=(cf[q]||0)+c[q]}
   const pc=pairConf(cf),tot=DP.reduce((a,p)=>a+pc[p],0),top=DP.reduce((a,p)=>pc[p]>pc[a]?p:a,DP[0]);if(tot)k.conf={pair:top,n:pc[top],tot};
-  /* regularity: a day counts as soon as it holds an answer of that kind (any level or mode, imported days too), not only a finished series;
-     today counts once it has one, otherwise the 7 days end yesterday (a day not started yet is not a missed one) */
-  const has=(id,ms)=>ms.some(m=>sumC((S.days[id]||{})[m],1)>0),reg=ms=>{const o=has(td,ms)?0:1;let n=0;for(let i=o;i<o+7;i++)if(has(addDays(td,-i),ms))n++;return n};
+  /* regularity: see mtReg in point.js, shared with the « Point rapide » */
+  const reg=ms=>mtReg(S,ms,td);
   k.days={p:reg(['perc']),r:reg(['prod','pchk','t1'])};
   let g=[0,0];for(let i=0;i<7;i++){const h=(GR.hist||{})[addDays(td,-i)];if(h){g[0]+=h[0];g[1]+=h[1]}}if(g[1])k.gram=g;return k}
 const pc0=v=>v==null?'–':Math.round(100*v)+' %';
@@ -992,6 +994,8 @@ function summary(){const f=st=>Object.keys(st).sort().map(k=>`${labK(k)}${Math.r
 $('mtexp').onclick=async()=>{const t=JSON.stringify({app:'mestons',v:1,from:'paires',date:new Date().toISOString(),storage:{'tons-v1':S,'tons-level':LV,'tons-gram':GC,'tons-gramrev':GR,'tons-imm':IM,'tons-jalons':JL,'tons-notes':NT,'tons-voix':VX,'tons-l1m':L1M}});
   try{await navigator.clipboard.writeText(t);$('mtbox').hidden=true;$('mtmsg').textContent=`Copié (${Math.round(t.length/1024)} Ko). Dans Mes tons : Mes données, puis « Coller mes données ».`}
   catch(e){$('mtbox').hidden=false;$('mtbox').value=t;$('mtbox').select();$('mtmsg').textContent='Copie automatique refusée : sélectionne tout le texte ci-dessous et copie-le, puis colle-le dans Mes tons.'}};
+/* the version is written once, in index.html, which holds this page in a frame */
+$('ppgo').onclick=()=>{let v='';try{v=parent.document.getElementById('appv').textContent}catch(e){}mtCopy($('cimsg'),$('ppbox'),v)};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary());$('cimsg').textContent='Résumé copié : colle-le dans la conversation.'}catch(e){$('notes').value+='\n\n'+summary();$('cimsg').textContent='Copie refusée : le résumé est ajouté aux notes, copie-le à la main.'}};
 
 /* ---------- immersion: tonight's plan from the working videos ---------- */
@@ -1342,7 +1346,7 @@ async function vxOnCal(e){const f=e.target.files&&e.target.files[0];e.target.val
 async function vxOnCheck(e){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!VL.length)return;const list=VL.slice();$('vres').innerHTML='<p class="small">Analyse…</p>';
   try{const r=await vxCheck(f,list);
     if(r.err!=null){$('vres').innerHTML=`<p class="tip"><b>J'ai trouvé ${r.err} mot${r.err>1?'s':''} au lieu de ${r.N}.</b> Vérifie que tu as dit toute la liste, dans l'ordre, avec une bonne seconde de silence entre chaque mot, puis recommence.</p>`;return}
-    let ok=0,n=0;for(const w of r.rows)if(w.ok!==null){n++;if(w.ok)ok++;record('pchk',w.k,w.ok)}
+    let ok=0,n=0;for(const w of r.rows){recordPos(w);if(w.ok!==null){n++;if(w.ok)ok++;record('pchk',w.k,w.ok)}}
     const man=list.filter(w=>w.ok).length;
     $('vres').innerHTML=`<p class="note" style="margin:8px 0"><b>D'après ta courbe : ${ok} / ${n} justes.</b> Ta note pendant la série, sur ces mêmes mots : ${man} / ${list.length}.${r.self?' <span class="small">Échelle prise sur cet enregistrement : fais l\'étalonnage pour un verdict plus juste.</span>':''}</p>`+
       r.rows.map(vxRowHTML).join('')+
@@ -1425,7 +1429,7 @@ async function v1On(e){const f=e.target.files&&e.target.files[0];e.target.value=
   try{const r=await vxCheckOne(f,c);if(R.cur!==c)return;
     if(r.err==='cal'){$('v1res').innerHTML='<p class="tip">Fais d\'abord l\'étalonnage, plus bas dans « Contrôle de ta voix ».</p>';return}
     if(r.err){$('v1res').innerHTML='<p class="tip">Je n\'ai pas entendu de voix. Parle un peu plus près du téléphone et réessaie.</p>';return}
-    R.vtry=(R.vtry||0)+1;const w=r.row;if(first&&w.ok!==null){record('pchk',w.k,w.ok);R.v1=w.ok}
+    R.vtry=(R.vtry||0)+1;const w=r.row;if(first)recordPos(w);if(first&&w.ok!==null){record('pchk',w.k,w.ok);R.v1=w.ok}
     $('v1res').innerHTML=(first?'':'<p class="small">Nouvel essai : il ne change pas ta note, il sert à corriger.</p>')+vxRowHTML(w,'v1')+
       (first&&w.ok===false?'<p class="small">La courbe dit « à revoir » : sauf si tu es sûr qu\'elle se trompe (coupure mal placée, bruit), note-toi « À revoir ».</p>':'');
     v1Show();if(window.ptSounds)ptSounds(f,c,$('v1res'));const nat=await vxNative(c.h);if(nat&&R.cur===c){const el=document.querySelector('.vfig[data-i="v1"]');if(el)el.innerHTML=vxSvg(w,nat)}}

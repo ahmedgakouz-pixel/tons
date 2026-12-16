@@ -13,7 +13,8 @@ Prérequis : Node, ffmpeg (dans le PATH, ou variable `FFMPEG`), puis dans ce dos
 | `node aishell3.mjs` | Prépare les voix AISHELL-3 (OpenSLR 93, Apache 2.0) à partir de `.cache/aishell3/` (téléchargement ci-dessous). Aligne chaque enregistrement sur son pinyin avec le modèle de `asr/`, garde les mots de 2 syllabes **dits seuls** et vérifie leurs tons (pinyin-pro contre le corpus, sandhi des deux côtés). Écrit `.cache/aishell3/mots/` (mots jugés), `cal/` (mots tirés de ses phrases, pour l'étalonner) et `bilan.json` (mots écartés et pourquoi). Environ 1 h 30 la première fois. `valider.mjs` les juge comme voix de TEST seulement (section 7 quinquies) : ils ne servent jamais à calculer les tables, même avec `--ecrire`. |
 | `node copies.mjs` | Vérifie que les copies des fonctions de `engine.js` dans `pt.html` sont identiques. `--fix` les recopie. |
 | `node e2e.mjs` | Lance les tests de non-régression dans le navigateur : ouverture sans erreur, puis étalonnage, Tons seuls, Mots et `pt.html#prod` sur une voix synthétique. |
-| `npm test` | Lance `copies.mjs` puis `e2e.mjs`. |
+| `node point.mjs` | Vérifie le texte de « Copier le point rapide » (`point.js`) avec des données inventées. `node point.mjs --voir` l'affiche. |
+| `npm test` | Lance `copies.mjs`, `point.mjs` puis `e2e.mjs`. |
 
 Réglages (variables d'environnement) :
 

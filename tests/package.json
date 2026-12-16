@@ -7,7 +7,8 @@
     "valider": "node valider.mjs",
     "copies": "node copies.mjs",
     "e2e": "node e2e.mjs",
-    "test": "node copies.mjs && node e2e.mjs"
+    "point": "node point.mjs",
+    "test": "node copies.mjs && node point.mjs && node e2e.mjs"
   },
   "devDependencies": {
     "playwright": "^1.66.0"

@@ -18,6 +18,8 @@ const PTK='tons-v1',PVK='tons-voix';
 const ptGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const ptSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 function ptRec(mode,k,ok){const S=ptGet(PTK)||{days:{},checkins:{}};S.days=S.days||{};const id=today(),d=S.days[id]||(S.days[id]={perc:{},prod:{}});d[mode]=d[mode]||{};const c=d[mode][k]||(d[mode][k]=[0,0]);c[0]+=ok?1:0;c[1]++;d.updated=Date.now();ptSet(PTK,S)}
+/* first try of a measured word: each syllable on its own, for the « Point rapide » */
+function recPos(k,row,counted){const S=ptGet(PTK)||{days:{},checkins:{}};S.days=S.days||{};const d=S.days[today()]||(S.days[today()]={perc:{},prod:{}});mtPos(d,k,row,counted);d.updated=Date.now();ptSet(PTK,S)}
 /* one calibration for both: the most recent of Mes tons' and the series page's */
 function curCal(){const V=ptGet(PVK),a=ST.cal,b=V&&V.cur;if(!a)return b||null;if(!b)return a;return(b.date||'')>(a.date||'')?b:a}
 function shareCal(c){const V=ptGet(PVK)||{best:{},hist:[]};V.cur=c;V.hist=(V.hist||[]).concat([c]).slice(-20);V.updated=Date.now();ptSet(PVK,V)}
@@ -146,8 +148,8 @@ const calWarn=()=>{$('calwarn').hidden=!!curCal()};
 
 /* ---------- Tons seuls ---------- */
 const T1={x:null,tries:{},busy:false};
-const valid=t=>{const a=ST.hist[t]||[];return a.length>=3&&a.slice(-3).every(Boolean)};
-const runOf=t=>{let r=0;const a=ST.hist[t]||[];for(let i=a.length-1;i>=0&&a[i];i--)r++;return r};
+const valid=t=>mtValid(ST.hist[t]);/* point.js */
+const runOf=t=>mtRun(ST.hist[t]);
 async function sylPick(){const ix=await pack('syl.json');let x;do{x=ix.syl[Math.floor(Math.random()*ix.syl.length)]}while(T1.x&&x.s===T1.x.s&&ix.syl.length>1);T1.x=x;T1.tries={};renderTones()}
 function bestHTML(t){const b=ST.best[t];return b?`<p class="small">Trait fin orange : ton dernier essai réussi (${new Date(b.d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}). Pointillés : la forme attendue.</p>${svg1([],t,b.c)}`:''}
 function renderTones(){const x=T1.x;if(!x)return;$('sylname').textContent='Syllabe : '+x.s;
@@ -190,7 +192,7 @@ $('mgo').onclick=async()=>{if(MBUSY)return;if(!MW)await wNext();if(!scale()){$('
   let clip=null;try{clip=await capture({maxWait:4,maxDur:3,keep16:true,onPitch:(t,f)=>L.add(t,f)}).done}catch(e){$('mstat').textContent=errMsg('mic');MBUSY=false;$('mgo').disabled=$('mnext').disabled=false;return}
   MBUSY=false;$('mgo').disabled=$('mnext').disabled=false;
   const r=clip?judgeWord(clip,w):{err:'vide'};if(r.err){$('mstat').textContent=errMsg(r.err);return}
-  const first=!MT;MT++;const row=r.row;if(first&&row.ok!==null)rec('mots',w.k,row.ok);
+  const first=!MT;MT++;const row=r.row;if(first)recPos(w.k,row,row.ok!==null);if(first&&row.ok!==null)rec('mots',w.k,row.ok);
   $('mstat').textContent='';$('mgo').textContent='↻ Réessayer';
   const html=nat=>`<div class="card"><div class="verdict ${row.ok===null?'':row.ok?'ok':'ko'}">${row.ok===null?(row.j1.edge||row.j2.edge?'≈ à la limite':'?'):row.ok?'✓ juste':'✗ à revoir'}${first?'':' · nouvel essai, il ne compte pas'}</div>
     <div class="small">1re syllabe : ${esc(row.j1.msg)}${w.k[1]!=='0'?` · 2e : ${esc(row.j2.msg)}`:''}</div>${svg2(row,nat)}<p class="small">Trait épais : ta voix. Pointillés : la forme attendue. Trait fin orange : le modèle natif.</p><div class="snd"></div>${sigBtn('mots',w.h+' '+w.py,clip)}</div>`;
@@ -286,7 +288,7 @@ $('crec').onclick=async()=>{if(CBUSY||!CW)return;if(!scale()){$('cstat').textCon
   const r=clip?judgeWord(clip,w):{err:'vide'};if(r.err){$('cstat').textContent=errMsg(r.err);CBUSY=false;$('crec').disabled=false;return}
   $('cstat').textContent='J\'écoute tes sons…';const sy=ASR.parse(w.py),snd=await sounds(clip,sy);CBUSY=false;$('crec').disabled=false;$('cstat').textContent='';
   const row=r.row,sc=wordScore(row,snd,k),first=!CT;CT++;$('crec').textContent='🎙 Réessayer';
-  if(first){(ST.carte[k]=ST.carte[k]||[]).push(sc);ST.carte[k]=ST.carte[k].slice(-10);rec('carte',k,sc>=80)}save();
+  if(first){(ST.carte[k]=ST.carte[k]||[]).push(sc);ST.carte[k]=ST.carte[k].slice(-10);rec('carte',k,sc>=80);recPos(k,row,true)}save();
   const was=cMast(k);renderCarte();
   $('cres').innerHTML=`<div class="verdict ${sc>=80?'ok':'ko'}">${sc} / 100${first?'':' · nouvel essai, il ne compte pas'}</div>
     <div class="small">1re syllabe : ${esc(row.j1.msg)}${k[1]!=='0'?` · 2e : ${esc(row.j2.msg)}`:' · 2e syllabe neutre : seuls ses sons sont jugés'}</div>${svg2(row,null)}${soundsHTML(snd,sy,[...w.h])}
@@ -332,7 +334,7 @@ $('srec').onclick=async()=>{if(SBUSY||!SQ||SQ.mode!=='p')return;const q=SQ;SBUSY
   let clip=null;try{clip=await capture({maxWait:5,maxDur:3,keep16:true,onPitch:(t,f)=>L.add(t,f)}).done}catch(e){$('sstat').textContent=errMsg('mic');SBUSY=false;$('srec').disabled=false;return}
   if(!clip){$('sstat').textContent=errMsg('vide');SBUSY=false;$('srec').disabled=false;return}
   $('sstat').textContent='J\'écoute…';const r=await sounds(clip,q.sy);SBUSY=false;$('srec').disabled=false;$('sstat').textContent='';$('srec').textContent='🎙 Réessayer';
-  if(r&&!q.counted){q.counted=true;const c=CON.find(c=>c.id===$('scon').value);r.forEach((x,i)=>{if(conHasWord(c,[q.sy[i]])&&x.verdict!=='doute')sStat(c.id,'p',x.verdict==='ok')})}
+  if(r&&!q.counted){q.counted=true;/* the whole word: right when no sound is wrong; nothing is noted when a sound is « pas net » */if(r.some(x=>x.verdict==='ko')||r.every(x=>x.verdict==='ok'))rec('snd',(q.h?q.h+' ':'')+q.py,r.every(x=>x.verdict==='ok'));const c=CON.find(c=>c.id===$('scon').value);r.forEach((x,i)=>{if(conHasWord(c,[q.sy[i]])&&x.verdict!=='doute')sStat(c.id,'p',x.verdict==='ok')})}
   $('sres').innerHTML=`<div class="card">${soundsHTML(r,q.sy,q.h?[...q.h]:null)}${sigBtn('sons',(q.h||'')+' '+q.py,clip)}</div>`;sScore()};
 $('snext').onclick=()=>sNext();
 $('scon').innerHTML=CON.map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join('');$('scon').onchange=$('smode').onchange=()=>sNext();
@@ -441,7 +443,8 @@ $('bnext').onclick=()=>{if(!BL)return;BL.i++;if(BL.i<BL.Q.length){bShow();return
   BL=null;['bplay','brec','bnext'].forEach(i=>$(i).hidden=true);$('bgo').hidden=false;$('bgo').textContent='Refaire un bilan';$('bstep').textContent='Terminé';$('bh').textContent='';$('bpy').textContent='';$('bq').textContent='';$('bopts').innerHTML=''};
 
 /* ---------- home ---------- */
-function renderHome(){const d=new Date(),dow=(d.getDay()+6)%7,mon=new Date(d);mon.setDate(d.getDate()-dow);const L=['L','M','M','J','V','S','D'];
+$('ppgo').onclick=()=>mtCopy($('ppmsg'),$('ppbox'),$('appv').textContent);
+function renderHome(){$('ppmsg').textContent='';$('ppbox').hidden=true;const d=new Date(),dow=(d.getDay()+6)%7,mon=new Date(d);mon.setDate(d.getDate()-dow);const L=['L','M','M','J','V','S','D'];
   $('dots').innerHTML=L.map((l,i)=>{const x=new Date(mon);x.setDate(mon.getDate()+i);const id=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
     const P=(ptGet(PTK)||{days:{}}).days||{},act=(ST.days[id]&&Object.keys(ST.days[id]).length)||(P[id]&&['perc','prod','pchk','t1'].some(m=>P[id][m]&&Object.keys(P[id][m]).length));
     return`<span>${l}<i class="${act?'on':''} ${i===dow?'today':''}"></i></span>`}).join('');

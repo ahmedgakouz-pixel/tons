@@ -28,6 +28,7 @@ header{padding-bottom:10px}
 .hrow{display:flex;align-items:center;gap:6px;min-height:40px}
 header h1{margin:0;font-size:20px;font-weight:700}
 #back{background:none;border:0;color:#fff;font:700 32px/1 system-ui,sans-serif;padding:0 10px 4px 2px;cursor:pointer;min-width:44px;min-height:40px}
+#ppgo{width:100%}#ppmsg{margin:4px 0 10px}#ppbox{min-height:220px;font-size:14px;margin-bottom:10px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;min-height:92px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:600 16px system-ui,sans-serif;cursor:pointer}
 .tile .small{font-weight:400}
@@ -80,6 +81,8 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
   <section id="home">
     <div class="card"><div class="small">Cette semaine</div><div class="dots" id="dots"></div></div>
     <div class="card" id="today"><b>Aujourd'hui</b><div id="todo"></div></div>
+    <button class="btn" id="ppgo">Copier le point rapide</button><p class="small" id="ppmsg" aria-live="polite"></p>
+    <textarea id="ppbox" aria-label="Point rapide à copier" readonly hidden></textarea>
     <div class="tiles">
       <button class="tile wide" data-go="bilan"><span>Bilan rapide</span><span class="small" id="tbilan">4 écoutes, 4 à l'oral, 3 minutes</span></button>
       <button class="tile" data-go="carte"><span>Carte des tons</span><span class="small" id="tcarte">0 / 20 maîtrisées</span></button>
@@ -203,7 +206,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
       <p class="small" id="vxst"></p><div class="row"><label class="btn" for="vximp">Importer le fichier de voix</label><input type="file" id="vximp" hidden><button class="btn" id="vxdel" hidden>Retirer ces voix</button></div></div>
     <div class="card"><b>Verdicts signalés</b><p class="small">Quand un verdict te semble faux, touche « Ce verdict me semble faux » sous le résultat : l'enregistrement est gardé ici. Envoie-les à Claude pour qu'il corrige les réglages.</p>
       <div class="row"><button class="btn" id="sigexp">Envoyer mes signalements</button><button class="btn" id="sigclr">Vider</button></div><p class="small" id="sigmsg"></p></div>
-    <p class="small">Version de l'appli : <b>17</b> (13 déc., 22 h).</p>
+    <p class="small">Version de l'appli : <b id="appv">18</b> (16 déc., 10 h).</p>
     <h2>Exercices de Mes tons</h2>
     <div id="stats"></div>
     <div class="row" style="margin-top:10px"><button class="btn" id="copy">Copier mes résultats</button><span class="small" id="copied"></span></div>
@@ -219,6 +222,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
   <button data-go="pt:suivi"><span aria-hidden="true">↗</span>Suivi</button>
   <button data-go="pt:plan"><span aria-hidden="true">☰</span>Plan</button>
 </nav>
+<script src="point.js"></script>
 <script src="engine.js"></script>
 <script src="asr.js"></script>
 <script src="app.js"></script>

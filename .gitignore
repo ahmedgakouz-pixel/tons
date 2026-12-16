@@ -1,6 +1,7 @@
 voix-natives.mestons
 *.mestons
 signalements-*
+mes-tons-*
 tests/node_modules/
 tests/.cache/
 tests/rapport-local/

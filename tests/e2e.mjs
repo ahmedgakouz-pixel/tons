@@ -1,5 +1,5 @@
 // Non-regression in Chromium (Playwright): the app opens without JS error, and calibration, Tons seuls, Mots and pt.html#prod
-// all give a verdict on a fake recording (synthetic voice: no real recording involved). Usage (from tests/): node e2e.mjs
+// all give a verdict on a fake recording (synthetic voice: no real recording involved); « Copier le point rapide » gives its text. Usage (from tests/): node e2e.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
@@ -52,7 +52,7 @@ for (const channel of [undefined, 'chrome', 'msedge']) {
   try { browser = await chromium.launch({ channel, args: ARGS }); console.log('Navigateur : ' + (channel || 'Chromium de Playwright') + ' ' + browser.version()); break; }
   catch (e) { if (channel === 'msedge') throw e; }
 }
-const ctx = await browser.newContext({ permissions: ['microphone'], serviceWorkers: 'block' });
+const ctx = await browser.newContext({ permissions: ['microphone', 'clipboard-read', 'clipboard-write'], serviceWorkers: 'block' });
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; };
 const watch = p => { const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|404/.test(m.text())) errs.push(m.text()); }); return errs; };
@@ -102,6 +102,40 @@ try {
   const r = target + ' → ' + (await q.textContent('#v1res')).replace(/\s+/g, ' ').slice(0, 200);
   ok(/1re :/.test(r), 'pt.html#prod, verdict de paire : ' + r);
   ok(e2.length === 0, 'aucune erreur JS dans pt.html' + (e2.length ? ' : ' + e2.join(' | ') : ''));
+
+  /* « Copier le point rapide »: no data at all, then an Ear series answered for real, from the Accueil and from the Suivi */
+  const c2 = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'], serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
+  const a = await c2.newPage(), e3 = watch(a), clip = () => a.evaluate(() => navigator.clipboard.readText()).then(t => t.replace(/\r\n/g, '\n'));
+  const point = async (f, msg) => { await f.locator('#ppgo').click(); await f.locator(msg, { hasText: 'Point copié' }).waitFor({ timeout: 5000 }); return clip(); };
+  await a.goto(BASE); const t0 = await point(a, '#ppmsg');
+  ok(/rien aujourd'hui/.test(t0) && /Oreille : rien cette semaine/.test(t0) && !/NaN|undefined/.test(t0), 'point rapide sans aucune donnée : « rien cette semaine »');
+  const ver = await a.textContent('#appv'), sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/mestons-v(\d+)/)[1];
+  ok(ver === sw && t0.includes(`(version ${sw})`), `même version dans index.html (${ver}), sw.js (${sw}) et le point rapide`);
+  await a.click('#bnav [data-go="pt:ecoute"]'); const fr = a.frameLocator('#ptf'), W = () => a.frames().find(x => x.url().includes('pt.html'));
+  await fr.locator('#play').waitFor(); await a.waitForTimeout(1000);
+  await fr.locator('#play').click(); let right = 0;
+  for (let i = 0; i < 6; i++) { // answers through the buttons, always the first choice: the page says whether it was right
+    await fr.locator('#agrid .cell[data-k]:enabled').first().waitFor(); await a.waitForTimeout(2500);
+    await fr.locator('#agrid .cell[data-k]').first().click(); if (/Juste/.test(await fr.locator('#fb').textContent())) right++;
+    if (i < 5) { await fr.locator('#agrid .cell[data-k]:enabled').first().waitFor({ timeout: 1500 }).catch(() => fr.locator('#next').click()); }
+  }
+  const score = `${right}/6 (${Math.round(100 * right / 6)} %)`;
+  await a.click('#bnav [data-go="home"]'); const t1 = await point(a, '#ppmsg');
+  ok(t1.includes('Oreille : ' + score) && /- \d\d\/\d\d \d+ h \d\d, Niveau .*, voix natives : .*, pas terminée/.test(t1) && (right === 6 || / entendu \d : \d fois/.test(t1)), 'point rapide de l\'Accueil après une série : ' + (t1.match(/^- .*$/m) || [t1])[0]);
+  await a.click('#bnav [data-go="pt:suivi"]'); await fr.locator('#ppgo').waitFor();
+  const t2 = await point(fr, '#cimsg'), body = t => t.split('\n').slice(1).join('\n');
+  ok(body(t2) === body(t1) && t2.includes(`(version ${sw})`), 'point rapide du Suivi : même texte que sur l\'Accueil');
+  await fr.locator('#copy').click(); await fr.locator('#cimsg', { hasText: 'Résumé copié' }).waitFor(); const sum = await clip();
+  const line = sum.match(/Oreille 7 j : (.*)/)[1], tones = [...line.matchAll(/ton (\d)(\d+)% \((\d+)\)/g)], th = t2.split('7 derniers jours')[1];
+  ok(tones.reduce((x, m) => x + +m[3], 0) === 6 && tones.every(m => new RegExp(`ton ${m[1]} \\d+/${m[3]} \\(${m[2]} %\\)`).test(th)) && /série Oreille 1\/7 jours/.test(sum) && /Oreille faite 1 jour sur 7/.test(t2), 'mêmes chiffres que « Copier le résumé pour Claude » : ' + line);
+  /* clipboard refused: the text is shown, selected */
+  for (const [f, w, msg, go] of [[a, a.mainFrame(), '#ppmsg', 'home'], [fr, null, '#cimsg', 'pt:suivi']]) {
+    await a.click(`#bnav [data-go="${go}"]`); await f.locator('#ppgo').waitFor(); const g = w || W();
+    await g.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refus')); }); await f.locator('#ppgo').click(); await f.locator('#ppbox').waitFor({ state: 'visible' });
+    const s = await g.evaluate(m => { const b = document.getElementById('ppbox'); return { sel: b.value.slice(b.selectionStart, b.selectionEnd), m: document.querySelector(m).textContent }; }, msg);
+    ok(body(s.sel) === body(t1) && /refusée/.test(s.m), `presse-papiers refusé (${go}) : texte affiché et sélectionné, avec un message`);
+  }
+  ok(e3.length === 0, 'aucune erreur JS pendant le point rapide' + (e3.length ? ' : ' + e3.join(' | ') : ''));
 } catch (e) { ok(false, 'exception : ' + e.message); }
 finally { await browser.close(); server.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
 console.log(fails ? `${fails} échec(s)` : 'Tous les tests de bout en bout passent.');
